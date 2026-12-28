@@ -1,7 +1,7 @@
 # SnapCircle — Current UI Wireframe & Layout Spec
 
-> **Updated:** December 28, 2026 (photography-first editorial refinement pass)
-> **Source of truth:** Directly reflects the current implementation in `D:\SnapCircle\src\`. Static checks (`typecheck`, `lint`, `build`) are run separately; manual live Supabase testing for this UI refinement is still pending.
+> **Updated:** December 28, 2026 (Orbital Dashboard Phases A–D on `feature/orbital-dashboard`; not yet merged to `main`)
+> **Source of truth:** Directly reflects the current implementation in `D:\SnapCircle\src\`. Automated checks (`typecheck`, `lint`, `build`) have passed; manual live browser testing for the Orbital Dashboard and recent gallery updates is still pending.
 
 ---
 
@@ -16,8 +16,9 @@
 - **Typography:** `Geist` (`--font-sans`), `Geist Mono` (`--font-mono`), `Instrument Serif` (`--font-display`)
 - **App Shell (`.sc-shell` in `src/app/globals.css`):** `mx-auto w-full max-w-[1560px] px-4 sm:px-6 lg:px-10`
 - **Radii:** `rounded-lg` cards/containers/drawers, `rounded-[4px]` photography frames, `rounded-full` pills & controls.
-- **Motion utilities:** `.sc-fade-up`, `.sc-backdrop-in`, `.sc-lightbox-in`, `.sc-slide-next`, `.sc-slide-prev`, `.sc-photo-in`, `.sc-loading-surface`, `.sc-card-depth`, `.sc-media-frame`; disabled automatically under `@media (prefers-reduced-motion: reduce)`.
-- **No sidebar, no search bar.** Top-bar navigation only (`AppHeader` → `AccountMenu`).
+- **Dashboard-scoped accents (`.sc-dashboard-theme` in `src/app/globals.css`):** `--dashboard-terracotta: #b86646`, `--dashboard-terracotta-ink: #964e32`, `--dashboard-terracotta-soft: #f3e6de`, `--dashboard-terracotta-border: #e4cfc2`, `--dashboard-olive: #65705a`. Recessed sidebar surface uses `--sidebar: #f1f0e9`.
+- **Motion utilities:** `.sc-fade-up`, `.sc-backdrop-in`, `.sc-lightbox-in`, `.sc-slide-next`, `.sc-slide-prev`, `.sc-photo-in`, `.sc-loading-surface`, `.sc-card-depth`, `.sc-media-frame`, plus orbital/drawer classes (`.sc-orbit-stage`, `.sc-orbit-plane`, `.sc-orbit-ring`, `.sc-orbit-ring-reverse`, `.sc-orbit-float`, `.sc-drawer-in`); disabled automatically under `@media (prefers-reduced-motion: reduce)`.
+- **Navigation:** Fixed left sidebar + compact mobile/tablet drawer on `/dashboard`; top-bar `AppHeader` → `AccountMenu` on all other authenticated routes. No search bar.
 
 ---
 
@@ -38,42 +39,57 @@
 
 ---
 
-## 2. Dashboard (`/dashboard`)
+## 2. Orbital Dashboard (`/dashboard` — `feature/orbital-dashboard`)
 
-**File:** `src/app/dashboard/page.tsx`
-**Adaptive layouts (`getCircleGridClasses` + `CircleCover` up to 4 recent signed images):**
-- **1 circle (Featured spread):** Full `.sc-shell` width, `lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.95fr)]`, cover `lg:h-[420px] xl:h-[460px]`. 4-photo mosaic (`1.45fr` hero left + `1.1fr / 1fr` right stack with bottom split pair). Empty state shows layered CSS print-mat monogram (no stock photo).
-- **2 circles (Duo spread):** Full width `md:grid-cols-2`, `aspect-[16/10]` covers, `Instrument Serif` `30px` titles.
-- **3 circles:** `sm:grid-cols-2 lg:grid-cols-3`, `aspect-[4/3]` covers; first card spans `sm:col-span-2 lg:col-span-1` on tablet to eliminate orphan card.
-- **4+ circles:** `sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`, `aspect-[4/3]` covers.
-- **Video-only circles:** Show `"Videos inside"` cover with `Film` icon.
+**Files:** `src/app/dashboard/page.tsx`, `src/app/dashboard/loading.tsx`, `src/features/dashboard/{data,dashboard-shell,dashboard-sidebar,orbital-hero,circle-cover,circle-card,circles-section,recent-activity-panel}.tsx`
 
-### Single-Circle Featured Spread
+> **Status:** Implemented and statically verified (`typecheck`, `lint`, `build`) on `feature/orbital-dashboard` (not merged to `main`). Visual spacing, 3D motion feel, drawer interactions, and live data edge cases still require manual browser verification.
+
+### Responsive Shell Breakpoints
+
+- **Large desktop (`>= 1280px` / `xl+`):** Fixed `256px` (`w-64`) left sidebar + sticky `h-16` utility bar (`JoinCircleEntry` + `AccountMenu` right-aligned) + fluid center main column + sticky `320px` right **Recent activity** rail.
+- **Laptop (`1024px–1279px` / `lg`):** Fixed `240px` (`w-60`) left sidebar + sticky `h-16` utility bar + main column; **Recent activity** moves below main content in a `2-col` grid.
+- **Tablet & Mobile (`< 1024px`):** Slim sticky `h-14` top bar with hamburger trigger (`size-10`), logo, and `AccountMenu`; accessible slide-out drawer (`role="dialog"`, `aria-modal`, focus trap, `Escape`/scrim/close focus return, link-click close, body scroll lock, auto-close on resize `>= 1024px`). Content stacks single-column (`JoinCircleEntry` appears in hero below `lg`).
+
+### Large Desktop Layout (`>= 1280px`)
 
 ```text
-┌────────────────────────────────────────────────────────────────────────────┐
-│  (○) snapcircle                                      (A) DisplayName ▾     │
-├────────────────────────────────────────────────────────────────────────────┤
-│  Welcome back, DisplayName.            [ 🔗 Join a circle ] [ + Create ]   │
-│  1 private circle · invited members only                                   │
-│  ────────────────────────────────────────────────────────────────────────  │
-│  CIRCLES YOU OWN                                                        1  │
-│  ┌──────────────────────────────────────────┬───────────────────────────┐  │
-│  │ ┌────────────────────┬─────────────────┐ │  FEATURED COLLECTION      │  │
-│  │ │                    │  Image 2        │ │                           │  │
-│  │ │      Image 1       ├────────┬────────┤ │  Goa Trip 2026            │  │
-│  │ │                    │ Img 3  │ Img 4  │ │  (Instrument Serif 48px)  │  │
-│  │ └────────────────────┴────────┴────────┘ │  Description text…        │  │
-│  │                                          │  ───────────────────────  │  │
-│  │                                          │  👥 4 · 🖼 12 · Dec 27    │  │
-│  │                                          │         [ Open journal ↗ ]│  │
-│  └──────────────────────────────────────────┴───────────────────────────┘  │
-└────────────────────────────────────────────────────────────────────────────┘
+┌───────────────────┬───────────────────────────────────────────────┬────────────────────┐
+│  (○) snapcircle   │  DASHBOARD        [Join a circle] [ (R) ▾ ]   │                    │
+├───────────────────┤───────────────────────────────────────────────┤  Recent activity   │
+│  WORKSPACE        │  ┌─────────────────────────────────────────┐  │         Latest 12  │
+│  [▪ Dashboard]    │  │  PRIVATE ARCHIVE             (  ◎  )    │  │  • You uploaded a  │
+│  [  Your circles] │  │  Welcome back, Raza.        tilted CSS  │  │    photo to Goa    │
+│  [+ Create circle]│  │  Circles: 3 · Memories: 42   3D rings   │  │    photo.jpg · 2h  │
+│                   │  │  [+ Create circle]          + 6 plates  │  │  ────────────────  │
+│  CIRCLES          │  └─────────────────────────────────────────┘  │  • Alice joined    │
+│  [G] Goa Trip     │                                               │    College Friends │
+│  [F] Family       │  CIRCLES YOU OWN                          2   │    2 days ago      │
+│                   │  ┌──────────────────┐  ┌──────────────────┐   │  ────────────────  │
+│  ───────────────  │  │ [4-photo mosaic] │  │ [empty/video/    │   │  • You created     │
+│  (R) Raza         │  │ Goa Trip      ↗  │  │  unavailable]    │   │    Road Trip       │
+│  raza@example.com │  │ 4 mem · 18 pics  │  │ Family        ↗  │   │    Dec 25          │
+│  [↪ Log out]      │  └──────────────────┘  └──────────────────┘   │  ────────────────  │
+└───────────────────┴───────────────────────────────────────────────┴  (incomplete log   │
+                                                                    │   disclosure)      │
+                                                                    └────────────────────┘
 ```
 
-### Empty Dashboard (`circles.length === 0`, no stock photo)
+### Key Sections & States
 
-Centered bordered warm card with stacked CSS photo frames, `"Private by default"`, `"The best memories are better shared."`, and `[ Create your first circle ↗ ]`.
+- **Sidebar (`DashboardSidebar`):** Real routes only — `/dashboard` (`aria-current="page"` with terracotta highlight), `#dashboard-circles` anchor (with total count), `/circles/new`, scrollable quick links to `/circles/[id]` (terracotta initial badge for owned, olive for joined), and footer user strip + `Log out` (`signOutAction`).
+- **Orbital Hero (`OrbitalHero`):** Neutral greeting (`Welcome back, {displayName}.`), real `Circles` count, real `Memories` count (`+` suffix if partial; omitted if unavailable), honest unavailable-preview note when signing/queries fail, **Create circle** CTA (plus `JoinCircleEntry` on `< lg`). Pure CSS 3D orbital stage (`aria-hidden="true"`, 2 rotating hairline rings, central circle-count medallion, **6 floating photo plates** on `xl+` / `4` on `md–lg` from `heroPlateUrls` with warm print-mat fallback when empty or on image error, desktop fine-pointer tilt only). On `< md`, collapses to a non-overlapping 3-print strip below text/CTAs.
+- **Circles Section (`CirclesSection`, `CircleCard`, `CircleCover`):**
+  - Separate **Circles you own** and **Circles you joined** groups (anchored `#dashboard-circles`).
+  - Adaptive grids: `1` circle → featured horizontal spread (`lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,1fr)]`); `2` → `md:grid-cols-2`; `3+` → `md:grid-cols-2 2xl:grid-cols-3`; single column on mobile.
+  - **5 explicit cover states:** `images` (1/2/3/4-photo mosaic + optional `"Partial preview"` badge), `video_only` (`"Videos inside"`), `preview_unavailable` (`"Preview unavailable"` on query or signing failure), `omitted` (`"Open circle to view"` beyond 24-circle cap), `empty` (intentional warm print-mat / `"No photos yet"`).
+  - **Counts:** Shows member count only when loaded; shows exact memory count (including `0`) only when present in `countsByCircle` (omitted on failure/cap — never displays fake `0`).
+  - **Empty dashboard (`circles.length === 0`):** Warm card with stacked CSS print frames, terracotta `"Private by default"`, `"The best memories are better shared."`, and **Create your first circle**.
+- **Recent Activity (`RecentActivityPanel`):** Server-rendered vertical timeline (`2-col` on `lg`, single vertical rail on `xl+` and `< lg`) linking every item to `/circles/[id]` (`min-h-11` touch targets).
+  - Three genuine event types only: `media_uploaded` (terracotta `Image`/`Film`), `member_joined` (olive `UserPlus`), `circle_created` (warm stone `FolderPlus`).
+  - Actor label uses `"You"` when `isSelf` is true (even if profile lookup fails) and `"Former member"` for other unresolved profiles.
+  - Server-computed relative timestamps (`Just now`, `N min ago`, `N hr/hrs ago`, `N day/days ago`, or absolute date older than 30 days) with `<time dateTime title={absoluteLabel}>`.
+  - Distinct states: `circlesError`, total failure (`role="status"` unavailable), partial failure (warning banner above available items or empty card), true empty (`"No recent activity yet"`), and footer disclosure (`isCompleteHistory: false`).
 
 ---
 
@@ -151,6 +167,6 @@ Centered bordered warm card with stacked CSS photo frames, `"Private by default"
 
 ## 6. Loading States (`loading.tsx`)
 
-- **`dashboard/loading.tsx`:** Matches the single-circle featured spread skeleton geometry.
+- **`dashboard/loading.tsx`:** Matches the fixed left sidebar (`w-60 xl:w-64`), utility bar (`h-14 lg:h-16`), orbital hero card, 2-column circle card grid, and responsive right/bottom activity timeline rows (`motion-reduce:animate-none`).
 - **`circles/[circleId]/loading.tsx`:** Matches header, compact upload ribbon, and editorial row skeletons.
 - **`circles/new/loading.tsx`, `join/[token]/loading.tsx`, `login/loading.tsx`, `signup/loading.tsx`:** Aligned to `.sc-shell` and their live page layouts.

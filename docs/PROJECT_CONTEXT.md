@@ -96,8 +96,8 @@ D:\SnapCircle\
     │   ├── login/page.tsx           # Login page (redirects signed-in users to next/dashboard)
     │   ├── signup/page.tsx          # Signup page (redirects signed-in users to next/dashboard)
     │   ├── dashboard/
-    │   │   ├── page.tsx             # Owned & joined circles list
-    │   │   ├── loading.tsx
+    │   │   ├── page.tsx             # Lean Server Component orchestrating Orbital Dashboard (feature/orbital-dashboard)
+    │   │   ├── loading.tsx          # Skeleton matching sidebar, hero, circle cards, and activity rail
     │   │   └── error.tsx
     │   ├── circles/
     │   │   ├── new/page.tsx         # Create circle page
@@ -120,6 +120,15 @@ D:\SnapCircle\
     │   │   ├── invitation-manager.tsx # Owner invitation generator, copy-once link, list & revoke
     │   │   ├── join-circle-entry.tsx  # Dashboard "Join a circle" paste-link popover
     │   │   └── schemas.ts           # Zod schemas for circles, IDs, invitations, URLs
+    │   ├── dashboard/               # Orbital Dashboard (on feature/orbital-dashboard; not merged to main)
+    │   │   ├── data.ts              # Authenticated server data helpers (circles, counts, covers, activity)
+    │   │   ├── dashboard-shell.tsx  # Responsive 3-zone frame + mobile/tablet accessible drawer
+    │   │   ├── dashboard-sidebar.tsx # Shared left sidebar / drawer nav (links, circles, sign-out)
+    │   │   ├── orbital-hero.tsx     # Editorial hero with real stats & CSS 3D orbital photo plates
+    │   │   ├── circle-cover.tsx     # Explicit 5-state cover renderer (images/video/unavailable/omitted/empty)
+    │   │   ├── circle-card.tsx      # Full-card circle link (featured/duo/grid)
+    │   │   ├── circles-section.tsx  # Owned & joined sections, partial notices, empty state
+    │   │   └── recent-activity-panel.tsx # Server-rendered genuine activity timeline
     │   └── media/
     │       ├── actions.ts           # reserveMediaUpload, completeMediaUpload, failMediaUpload, deleteMediaAction, saveMediaOrderAction, getOriginalDownloadUrlAction
     │       ├── file-signatures.ts   # Supported extensions & MIME signature matching table
@@ -150,7 +159,7 @@ D:\SnapCircle\
 | `/login` | Partial Prerender (`connection()`) | Redirects to `next` or `/dashboard` if signed in | Email/password sign-in (`AuthForm mode="login"`). Preserves safe `next` query param. |
 | `/signup` | Partial Prerender (`connection()`) | Redirects to `next` or `/dashboard` if signed in | Account signup (`AuthForm mode="signup"`). Passes `username` in auth metadata. |
 | `/auth/callback` | Dynamic Route Handler (`GET`) | Public callback | Exchanges `code` (`exchangeCodeForSession`) or verifies `token_hash`+`type` (`verifyOtp`), then redirects safely to `next` or `/login?error=confirmation`. |
-| `/dashboard` | Partial Prerender (`connection()`) | Required | Lists owned and joined circles with member counts from `get_circle_member_counts`. Includes **Join a circle** link entry and **Create circle** action. |
+| `/dashboard` | Partial Prerender (`connection()`) | Required | Orbital Dashboard (`feature/orbital-dashboard`, not yet merged to `main`): fixed sidebar, CSS 3D orbital hero, owned/joined circles with cover mosaics, genuine recent activity rail, **Join a circle**, and **Create circle**. |
 | `/circles/new` | Partial Prerender (`connection()`) | Required | Form to create a new private circle. |
 | `/circles/[circleId]` | Partial Prerender (`connection()`) | Required + RLS membership | Displays circle metadata, collapsible **Upload Photos & Videos** (`MediaUploader`), member list, owner-only **Invite members** (`InvitationManager`), **Shared gallery** (private signed URLs), and owner-only **Circle settings** (edit/delete). |
 | `/join/[token]` | Partial Prerender (`connection()`) | Required (redirects to `/login?next=/join/...`) | Validates 64-char hex token, previews circle + expiry via `get_circle_invitation_details` (with fallback to `get_circle_invitation`), lets user join via `accept_circle_invitation`. |
@@ -352,7 +361,8 @@ Names only (never commit or document values/secrets):
 | Phase 4: Gallery UX upgrade (denser 2–5 col uncropped grid, uploader attribution, Recent/Custom ordering + drag/arrow reorder) | Yes (`202612280002_gallery_ordering.sql`, `saveMediaOrderAction`, `mediaOrderSchema`, `gallery-viewer.tsx`, `shared-gallery.tsx`, `gallery-image.tsx`, `circles/[circleId]/page.tsx`, `loading.tsx`) | Verified via checks below | **No — migration `202612280002` NOT yet applied; awaiting manual Supabase testing** |
 | Phase 3: Circle `Shared gallery` (initial signed URLs) | Yes | Passed | Yes — user confirmed uploaded image displayed, though cropped to square (`aspect-square object-cover`) |
 | Phase 3: Masonry `Shared gallery` (uncropped natural proportions) | Yes (`shared-gallery.tsx`, `gallery-image.tsx`, `gallery-viewer.tsx`) | Passed | **No — awaiting manual live Supabase testing** |
-| Phase 3: UI/UX refinement (featured dashboard spread, editorial journal gallery, filmstrip lightbox, confirmations, accessible overlays, bespoke empty states) | Yes (`dashboard/page.tsx`, `circles/[circleId]/page.tsx`, `gallery-viewer.tsx`, `gallery-image.tsx`, `shared-gallery.tsx`, `upload-drawer.tsx`, `account-menu.tsx`, `confirm-action-button.tsx`, `join-circle-entry.tsx`, `invitation-manager.tsx`, `globals.css`, `dashboard`/`circles/[circleId]`/`login`/`signup` `loading.tsx`) | Verified via checks below | **No — awaiting manual live Supabase testing** |
+| Phase 3: UI/UX refinement (earlier editorial gallery, filmstrip lightbox, confirmations, accessible overlays, bespoke empty states) | Yes (`circles/[circleId]/page.tsx`, `gallery-viewer.tsx`, `gallery-image.tsx`, `shared-gallery.tsx`, `upload-drawer.tsx`, `account-menu.tsx`, `confirm-action-button.tsx`, `join-circle-entry.tsx`, `invitation-manager.tsx`, `globals.css`, `loading.tsx` files) | Passed | **No — awaiting manual live Supabase testing** |
+| Orbital Dashboard redesign (Phases A–D on `feature/orbital-dashboard`, not merged to `main`) | Yes (`src/features/dashboard/*`, `src/app/dashboard/{page,loading}.tsx`, scoped tokens/keyframes in `globals.css`) | Passed (`typecheck`, `lint`, `build`) | **No — awaiting manual desktop, laptop, tablet & mobile browser testing** |
 | Phase 4: Original file downloads | Yes (`getOriginalDownloadUrlAction`, `OriginalDownloadUrlResult`, `gallery-viewer.tsx`) | Passed (`typecheck`, `lint`, `build`) | **No — awaiting manual desktop & mobile testing** |
 | QR code invitations | No (not implemented yet) | — | — |
 
@@ -360,8 +370,19 @@ Names only (never commit or document values/secrets):
 
 ## 13. Known Issues, Discrepancies & Outstanding Tasks
 
+### Current branch & Orbital Dashboard status (`feature/orbital-dashboard`)
+- **Not yet merged to `main`:** `main` and `origin/main` remain at the clean baseline commit `e453ccb`. The Orbital Dashboard redesign (Phases A–D) lives on `feature/orbital-dashboard` and has passed static checks (`typecheck`, `lint`, `build`) plus a read-only audit with zero Critical/High/Medium issues.
+- **Dashboard architecture (`src/app/dashboard/page.tsx` + `src/features/dashboard/`):**
+  - Lean Server Component orchestrates `getDashboardCircles`, then runs `getDashboardMemberCounts`, `getDashboardMediaCounts`, `getDashboardCoverPreviews`, and `getDashboardRecentActivity` in parallel via `Promise.all` using the cookie-authenticated anon-key SSR client (`createClient()`). Zero service-role key, zero browser-side Supabase calls, zero DB migrations or RLS changes.
+  - **Partial-data honesty & bounded concurrency:** `getDashboardCircles` returns all circles with no cap. Media counts (`head: true`, using `media_circle_status_created_idx`) and cover previews (up to 4 completed images per circle, plus a `limit(1)` video check when 0 images exist) run with bounded concurrency (`4` workers, capped at the `24` most recent circles), deduplicate input IDs and paths, sign all unique paths in one batched `createSignedUrls` call (`3600s` TTL), and return explicit plain-JSON-serializable status lists (`omittedCircleIds`, `failedCircleIds`, `signingFailedCircleIds`, `videoOnlyCircleIds`, `partial`, `signingError`). Omitted or failed counts are never stored or displayed as `0`; legitimate `0` counts are preserved. Logs never contain storage paths, signed URLs, or tokens.
+  - **Genuine recent activity (`recent-activity-panel.tsx`):** Server-rendered vertical timeline combining three real RLS-backed sources (`ACTIVITY_QUERY_LIMIT = 12`, `ACTIVITY_FEED_LIMIT = 12`): `media_uploaded` (`public.media`), `member_joined` (`public.circle_members`, `role = 'member'`), and `circle_created` (`public.circles`, explicitly sorted `created_at desc`). Actor names resolve in one batched `public.profiles` query (`private.is_circle_peer`), using `"You"` when `isSelf` is true (even if profile lookup fails) and `"Former member"` for other unresolved profiles. Zero UUIDs or emails exposed. Explicitly sets `isCompleteHistory: false` because deletions, revocations, reorders, and renames are not recorded in the schema.
+  - **UI shell, hero & cards:** Fixed left sidebar (`240px` `lg`, `256px` `xl+`) + sticky `320px` right rail (`xl+`, stacked below main on `lg`) + compact top bar with accessible slide-out drawer (`< 1024px`). Reuses existing `AccountMenu` and `JoinCircleEntry` unmodified in the desktop utility bar. `OrbitalHero` uses pure CSS 3D perspective/transforms (`heroPlateUrls` reused with no extra signing calls, fine-pointer parallax only, warm print-mat fallbacks when empty, no Three.js). `CircleCover` distinguishes 5 explicit states (`images`, `video_only`, `preview_unavailable`, `omitted`, `empty`).
+  - **Dashboard-scoped tokens (`src/app/globals.css`):** `.sc-dashboard-theme` introduces terracotta accents (`#b86646`, `#964e32` ink, `#f3e6de` soft, `#e4cfc2` border) alongside olive (`#65705a`) without changing non-dashboard routes. Orbital and drawer keyframes (`sc-orbit-spin`, `sc-orbit-spin-reverse`, `sc-orbit-float`, `sc-drawer-in`) are disabled under `@media (prefers-reduced-motion: reduce)`.
+  - **Security invariants unchanged:** Private `circle-media` bucket, strict RLS, anon-key cookie client, no public Storage URLs, no service-role credentials, and unchanged auth/upload/gallery/deletion/download pipelines.
+  - **Historical note:** `.env.example` was sanitized to placeholder strings before baseline commit `e453ccb`; `.env.local` remains safely ignored by `.gitignore`.
+
 ### Current development phase
-**Phase 3: Media uploads — integration testing.**
+**Phase 3/4 integration & Orbital Dashboard manual verification** (`feature/orbital-dashboard`).
 
 ### Current task: Verify photography-first dashboard spread, editorial journal gallery & filmstrip lightbox
 - Completed a photography-first visual refinement (zero new dependencies; no schema, migration, RLS, auth, or upload-logic changes):

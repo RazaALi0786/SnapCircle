@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, LogOut } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, LogOut, User } from "lucide-react";
 
 type AccountMenuProps = {
   displayName: string;
@@ -80,6 +81,17 @@ export function AccountMenu({
               {email}
             </p>
           )}
+          <div className="border-line mt-1 border-t pt-1">
+            <Link
+              href="/profile"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="text-ink hover:bg-muted focus-visible:ring-olive/30 flex w-full items-center gap-2 rounded-sm px-2.5 py-2 text-left text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <User aria-hidden="true" className="text-soft-ink size-3.5" />
+              Profile
+            </Link>
+          </div>
           <form
             action={signOutAction}
             className="border-line mt-1 border-t pt-1"

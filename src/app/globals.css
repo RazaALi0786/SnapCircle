@@ -272,3 +272,103 @@
     transform: none !important;
   }
 }
+
+/* Dashboard-scoped design tokens & orbital hero animation primitives */
+.sc-dashboard-theme {
+  --dashboard-terracotta: #b86646;
+  --dashboard-terracotta-ink: #964e32;
+  --dashboard-terracotta-soft: #f3e6de;
+  --dashboard-terracotta-border: #e4cfc2;
+  --dashboard-olive: #65705a;
+}
+
+@keyframes sc-orbit-spin {
+  from {
+    transform: rotateX(68deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(68deg) rotateZ(360deg);
+  }
+}
+
+@keyframes sc-orbit-spin-reverse {
+  from {
+    transform: rotateX(72deg) rotateY(-12deg) rotateZ(360deg);
+  }
+  to {
+    transform: rotateX(72deg) rotateY(-12deg) rotateZ(0deg);
+  }
+}
+
+@keyframes sc-orbit-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, var(--orbit-z, 0px));
+  }
+  50% {
+    transform: translate3d(0, -6px, var(--orbit-z, 0px));
+  }
+}
+
+@keyframes sc-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@layer utilities {
+  .sc-orbit-stage {
+    perspective: 1200px;
+    perspective-origin: 50% 50%;
+  }
+
+  .sc-orbit-plane {
+    transform-style: preserve-3d;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sc-orbit-ring {
+    transform: rotateX(68deg) rotateZ(0deg);
+    animation: sc-orbit-spin 56s linear infinite;
+  }
+
+  .sc-orbit-ring-reverse {
+    transform: rotateX(72deg) rotateY(-12deg) rotateZ(0deg);
+    animation: sc-orbit-spin-reverse 74s linear infinite;
+  }
+
+  .sc-orbit-float {
+    transform: translate3d(0, 0, var(--orbit-z, 0px));
+    animation: sc-orbit-float 7s ease-in-out infinite;
+  }
+
+  .sc-drawer-in {
+    animation: sc-drawer-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .sc-scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .sc-scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-orbit-plane {
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .sc-orbit-ring,
+  .sc-orbit-ring-reverse,
+  .sc-orbit-float,
+  .sc-drawer-in {
+    animation: none !important;
+  }
+}

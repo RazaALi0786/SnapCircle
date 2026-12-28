@@ -167,6 +167,38 @@ To implement deletion **without** weakening RLS, exposing a service-role key, or
 
 ---
 
+## Orbital Dashboard Redesign (`feature/orbital-dashboard` — Not Yet Merged to `main`)
+
+Baseline commit `e453ccb` on `main` preserves the prior dashboard. All four implementation phases passed `npm run typecheck`, `npm run lint`, and `npm run build` plus a read-only final audit (zero Critical, High, or Medium findings).
+
+| Phase | Scope | Status | Key Files |
+| --- | --- | --- | --- |
+| **Phase A** | Scoped terracotta tokens, orbital/drawer CSS keyframes with `prefers-reduced-motion`, authenticated dashboard data layer (per-circle covers/counts, bounded concurrency `4`, 24-circle cap, explicit omitted/failed/signingFailed IDs, derived activity) | Implemented but untested | `src/app/globals.css`, `src/features/dashboard/data.ts` |
+| **Phase B** | Fixed desktop sidebar (`256px` / `240px`), sticky `320px` right rail slot (`xl+`), stacked laptop activity slot (`lg`), compact mobile/tablet top bar + accessible slide-out drawer, updated loading skeleton | Implemented but untested | `src/features/dashboard/dashboard-shell.tsx`, `src/features/dashboard/dashboard-sidebar.tsx`, `src/app/dashboard/loading.tsx`, `src/app/dashboard/page.tsx` |
+| **Phase C** | Pure CSS 3D orbital hero (real counts, reused `heroPlateUrls`, print-mat fallbacks, fine-pointer parallax), 5-state `CircleCover`, `CircleCard`, `CirclesSection` | Implemented but untested | `src/features/dashboard/orbital-hero.tsx`, `src/features/dashboard/circle-cover.tsx`, `src/features/dashboard/circle-card.tsx`, `src/features/dashboard/circles-section.tsx`, `src/app/dashboard/page.tsx` |
+| **Phase D** | Genuine server-rendered recent activity timeline (`media_uploaded`, `member_joined`, `circle_created`), deterministic server relative timestamps, distinct empty/partial/total-failure states, incomplete-history disclosure | Implemented but untested | `src/features/dashboard/recent-activity-panel.tsx`, `src/features/dashboard/dashboard-shell.tsx`, `src/app/dashboard/page.tsx`, `src/app/dashboard/loading.tsx` |
+
+### Orbital Dashboard Manual Verification Checklist (Pending)
+- [ ] Desktop (`1440px`, `1920px`): fixed sidebar scroll behavior, sticky right activity rail, orbital hero 3D rings/parallax, `AccountMenu` & `JoinCircleEntry` popover positioning.
+- [ ] Laptop (`1024px–1279px`): sidebar + main column + 2-column activity section below main.
+- [ ] Tablet (`768px`) & mobile (`390px`): compact top bar, stacked hero strip without text overlap, zero horizontal overflow, comfortable touch targets.
+- [ ] Drawer keyboard/focus behavior: initial focus on close button, `Tab`/`Shift+Tab` trap, `Escape`/scrim/close focus return, link-click close, resize auto-close at `>= 1024px`.
+- [ ] `prefers-reduced-motion: reduce`: disables orbital rotation, float, parallax, drawer slide, and loading pulse.
+- [ ] Circle preview edge cases: 0 circles, 1 circle, 2 circles, 3+ circles, video-only circle (`"Videos inside"`), HEIC/broken-image fallback, and honest unavailable/omitted states.
+- [ ] Real activity events & actor labels: `media_uploaded`, `member_joined`, `circle_created`, `"You"` vs `"Former member"`, relative timestamps + absolute `<time title>` tooltips, empty vs. partial/error states.
+- [ ] Signed-out access to `/dashboard` redirects cleanly to `/login`.
+- [ ] Existing navigation into `/circles/[circleId]`, `/circles/new`, and `/join/[token]` (plus gallery, upload, ordering, deletion, and original download) remains unaffected.
+
+### Optional Low-Priority Audit Polish
+1. Remove unused `hideOnMobile` property from `PlateSlot` in `src/features/dashboard/orbital-hero.tsx`.
+2. Add a quiet inline notice when individual media-count queries fail (`mediaCountsResult.data.failedCircleIds.length > 0`) in `src/features/dashboard/circles-section.tsx` (failed counts are already safely hidden rather than shown as `0`).
+3. Consolidate the two responsive `JoinCircleEntry` mounts (desktop utility bar in `dashboard-shell.tsx` and `< lg` hero slot in `orbital-hero.tsx`) into a single instance if desired.
+
+### Deferred Consideration
+- **Cover preview image size:** Dashboard cover mosaics and orbital plates currently reuse full-resolution original signed URLs (not a new security finding; private bucket and RLS remain intact). Generating dedicated thumbnails or enabling image transformations can be evaluated separately if bandwidth warrants it.
+
+---
+
 ## Phase 5: Testing, Deployment & PWA
 
 | Requirement | Status | Source Files / Config | Notes |

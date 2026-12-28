@@ -1,7 +1,14 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
-import { Check, LoaderCircle, Trash2 } from "lucide-react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ChangeEvent,
+} from "react";
+import { useRouter } from "next/navigation";
+import { Check, LoaderCircle, Trash2, Upload, X } from "lucide-react";
 import { ConfirmActionButton } from "@/components/shared/confirm-action-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,48 +27,143 @@ import {
 
 type ProfileEditorProps = {
   initialProfile: ProfileSnapshot;
+  initialCustomImageUrl?: string | null;
   email?: string;
   avatarMigrationReady: boolean;
 };
 
+type UploadAvatarResponse = {
+  ok: boolean;
+  message?: string;
+  error?: string;
+  cleanupWarning?: boolean;
+  avatar?: {
+    avatarType: "custom";
+    avatarPresetId: null;
+    customImageUrl: string | null;
+  };
+};
+
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+const ALLOWED_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+const ALLOWED_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
+
+function validateClientAvatarSelection(file: File): string | null {
+  if (file.size < 1) {
+    return "Choose a non-empty JPEG, PNG, or WebP image.";
+  }
+  if (file.size > MAX_AVATAR_BYTES) {
+    return "Profile photos must be 5 MB or smaller.";
+  }
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (!ALLOWED_EXTENSIONS.has(extension)) {
+    return "Choose a JPEG, PNG, or WebP image file.";
+  }
+  const declaredMime = file.type.toLowerCase();
+  if (declaredMime && !ALLOWED_MIME_TYPES.has(declaredMime)) {
+    return "Choose a JPEG, PNG, or WebP image file.";
+  }
+  return null;
+}
+
 export function ProfileEditor({
   initialProfile,
+  initialCustomImageUrl = null,
   email,
   avatarMigrationReady,
 }: ProfileEditorProps) {
+  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
+
   const [savedProfile, setSavedProfile] =
     useState<ProfileSnapshot>(initialProfile);
+  const [savedCustomImageUrl, setSavedCustomImageUrl] = useState<string | null>(
+    initialCustomImageUrl,
+  );
   const [draftUsername, setDraftUsername] = useState(initialProfile.username);
   const [draftPresetId, setDraftPresetId] = useState<AvatarPresetId | null>(
     initialProfile.avatarType === "preset"
       ? initialProfile.avatarPresetId
       : null,
   );
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [pendingPreviewUrl, setPendingPreviewUrl] = useState<string | null>(
+    null,
+  );
+
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [cleanupWarningMessage, setCleanupWarningMessage] = useState<
+    string | null
+  >(null);
+  const [isSavingProfile, startTransition] = useTransition();
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isClearing, startClearTransition] = useTransition();
 
+  function revokeActivePreviewUrl() {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+  }
+
+  function resetPendingFile() {
+    revokeActivePreviewUrl();
+    setPendingFile(null);
+    setPendingPreviewUrl(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
+    };
+  }, []);
+
   const isCustomSaved = savedProfile.avatarType === "custom";
-  const isBusy = isPending || isClearing;
+  const hasSavedAvatar = savedProfile.avatarType !== "none";
+  const isBusy = isSavingProfile || isUploadingAvatar || isClearing;
 
   const savedPresetId =
     savedProfile.avatarType === "preset" ? savedProfile.avatarPresetId : null;
   const trimmedDraftUsername = draftUsername.trim();
   const usernameChanged = trimmedDraftUsername !== savedProfile.username;
+  const hasPendingUpload = Boolean(pendingFile && pendingPreviewUrl);
   const presetChanged =
-    !isCustomSaved &&
+    !hasPendingUpload &&
     avatarMigrationReady &&
     draftPresetId !== null &&
     draftPresetId !== savedPresetId;
-  const isDirty = usernameChanged || presetChanged;
+  const isDirty = usernameChanged || presetChanged || hasPendingUpload;
 
-  const previewAvatarType =
-    draftPresetId !== null ? "preset" : savedProfile.avatarType;
+  const previewAvatarType = hasPendingUpload
+    ? "custom"
+    : draftPresetId !== null
+      ? "preset"
+      : savedProfile.avatarType;
   const previewPresetId =
-    draftPresetId !== null ? draftPresetId : savedProfile.avatarPresetId;
+    hasPendingUpload || draftPresetId === null
+      ? hasPendingUpload
+        ? null
+        : savedProfile.avatarPresetId
+      : draftPresetId;
+  const previewCustomImageUrl = hasPendingUpload
+    ? pendingPreviewUrl
+    : savedProfile.avatarType === "custom"
+      ? savedCustomImageUrl
+      : null;
   const previewDisplayName = trimmedDraftUsername || savedProfile.username;
 
   function clearFeedback() {
@@ -69,25 +171,112 @@ export function ProfileEditor({
     setAvatarError(null);
     setFormError(null);
     setSuccessMessage(null);
+    setCleanupWarningMessage(null);
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const selected = event.target.files?.[0];
+    if (!selected) return;
+
+    setAvatarError(null);
+    setFormError(null);
+    setSuccessMessage(null);
+    setCleanupWarningMessage(null);
+
+    const validationError = validateClientAvatarSelection(selected);
+    if (validationError) {
+      setAvatarError(validationError);
+      event.target.value = "";
+      return;
+    }
+
+    revokeActivePreviewUrl();
+    const nextPreviewUrl = URL.createObjectURL(selected);
+    previewUrlRef.current = nextPreviewUrl;
+
+    setPendingFile(selected);
+    setPendingPreviewUrl(nextPreviewUrl);
+    setDraftPresetId(null);
+    event.target.value = "";
+  }
+
+  function handleDiscardPendingFile() {
+    if (isBusy) return;
+    resetPendingFile();
+    setDraftPresetId(savedPresetId);
+    setAvatarError(null);
+    setFormError(null);
+    setSuccessMessage(null);
   }
 
   function handleCancel() {
     if (isBusy) return;
+    resetPendingFile();
     setDraftUsername(savedProfile.username);
     setDraftPresetId(savedPresetId);
     clearFeedback();
   }
 
   function handleSelectPreset(presetId: AvatarPresetId) {
-    if (isBusy || isCustomSaved || !avatarMigrationReady) return;
+    if (isBusy || !avatarMigrationReady) return;
+    if (hasPendingUpload) {
+      resetPendingFile();
+    }
     setDraftPresetId(presetId);
     setAvatarError(null);
     setFormError(null);
     setSuccessMessage(null);
+    setCleanupWarningMessage(null);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function uploadSelectedFile(file: File): Promise<{
+    ok: boolean;
+    error?: string;
+    customImageUrl?: string | null;
+    cleanupWarning?: boolean;
+  }> {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    setIsUploadingAvatar(true);
+    try {
+      const response = await fetch("/api/profile/avatar", {
+        method: "POST",
+        body: formData,
+      });
+
+      let payload: UploadAvatarResponse | null = null;
+      try {
+        payload = (await response.json()) as UploadAvatarResponse;
+      } catch {
+        payload = null;
+      }
+
+      if (!response.ok || !payload?.ok) {
+        return {
+          ok: false,
+          error:
+            payload?.error ??
+            "Could not upload your profile photo. Please try again.",
+        };
+      }
+
+      return {
+        ok: true,
+        customImageUrl: payload.avatar?.customImageUrl ?? null,
+        cleanupWarning: Boolean(payload.cleanupWarning),
+      };
+    } catch {
+      return {
+        ok: false,
+        error: "Network error while uploading your photo. Please try again.",
+      };
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  }
+
+  function saveProfile() {
     if (isBusy || !isDirty) return;
 
     clearFeedback();
@@ -100,47 +289,113 @@ export function ProfileEditor({
       return;
     }
 
+    const fileToUpload = pendingFile;
+    const shouldUploadCustom = Boolean(fileToUpload);
+
     startTransition(async () => {
-      const result = await updateProfileAction({
-        username: parsedUsername.data,
-        avatarMode: presetChanged && draftPresetId ? "preset" : "keep",
-        avatarPresetId: presetChanged ? draftPresetId : null,
-      });
+      let usernameSaved = false;
 
-      if (result.savedProfile) {
-        setSavedProfile(result.savedProfile);
-        // Always sync username to what actually saved on the server.
-        setDraftUsername(result.savedProfile.username);
+      // 1. Save username (and/or preset when no custom upload is pending).
+      if (usernameChanged || (!shouldUploadCustom && presetChanged)) {
+        const result = await updateProfileAction({
+          username: parsedUsername.data,
+          avatarMode:
+            !shouldUploadCustom && presetChanged && draftPresetId
+              ? "preset"
+              : "keep",
+          avatarPresetId:
+            !shouldUploadCustom && presetChanged ? draftPresetId : null,
+        });
+
+        if (result.savedProfile) {
+          setSavedProfile(result.savedProfile);
+          setDraftUsername(result.savedProfile.username);
+        }
+
+        if (!result.ok) {
+          if (result.fieldErrors?.username) {
+            setUsernameError(result.fieldErrors.username);
+          }
+          if (result.fieldErrors?.avatar) {
+            setAvatarError(result.fieldErrors.avatar);
+          }
+          if (result.error) {
+            setFormError(result.error);
+          }
+          // Preserve pendingFile and draftPresetId so user drafts are never lost.
+          return;
+        }
+
+        if (!shouldUploadCustom) {
+          if (result.savedProfile) {
+            setDraftPresetId(
+              result.savedProfile.avatarType === "preset"
+                ? result.savedProfile.avatarPresetId
+                : null,
+            );
+            if (result.savedProfile.avatarType === "preset") {
+              setSavedCustomImageUrl(null);
+            }
+          }
+          setSuccessMessage(result.message ?? "Profile updated.");
+          if (result.cleanupWarning) {
+            setCleanupWarningMessage(
+              "Your avatar was updated, though your previous photo file could not be cleaned up automatically.",
+            );
+          }
+          router.refresh();
+          return;
+        }
+
+        usernameSaved = usernameChanged;
       }
 
-      if (!result.ok) {
-        if (result.fieldErrors?.username) {
-          setUsernameError(result.fieldErrors.username);
-        }
-        if (result.fieldErrors?.avatar) {
-          setAvatarError(result.fieldErrors.avatar);
-        }
-        if (result.error) {
-          setFormError(result.error);
-        }
-        // On partial failure where username saved but avatar failed,
-        // keep draftPresetId intact so the user's unsaved selection is preserved.
-        return;
-      }
+      // 2. Upload newly selected custom image via Route Handler.
+      if (fileToUpload) {
+        const uploadResult = await uploadSelectedFile(fileToUpload);
 
-      if (result.savedProfile) {
-        setDraftPresetId(
-          result.savedProfile.avatarType === "preset"
-            ? result.savedProfile.avatarPresetId
-            : null,
+        if (!uploadResult.ok) {
+          const uploadError =
+            uploadResult.error ?? "Could not upload your profile photo.";
+          setAvatarError(uploadError);
+          setFormError(
+            usernameSaved
+              ? `Your username was saved, but your photo could not be uploaded. ${uploadError}`
+              : uploadError,
+          );
+          // Keep pendingFile and preview intact so the user can retry.
+          return;
+        }
+
+        resetPendingFile();
+        setDraftPresetId(null);
+        setSavedProfile((current) => ({
+          ...current,
+          avatarType: "custom",
+          avatarPresetId: null,
+        }));
+        setSavedCustomImageUrl(uploadResult.customImageUrl ?? null);
+
+        const baseSuccess = usernameSaved
+          ? "Username and profile photo updated."
+          : "Profile photo updated.";
+        setSuccessMessage(
+          uploadResult.customImageUrl
+            ? baseSuccess
+            : `${baseSuccess} Refresh the page if the preview doesn’t appear immediately.`,
         );
+        if (uploadResult.cleanupWarning) {
+          setCleanupWarningMessage(
+            "Your new photo is active, though your previous photo file could not be cleaned up automatically.",
+          );
+        }
+        router.refresh();
       }
-      setSuccessMessage(result.message ?? "Profile updated.");
     });
   }
 
   function handleConfirmClearAvatar() {
-    if (isBusy || savedProfile.avatarType !== "preset") return;
+    if (isBusy || !hasSavedAvatar) return;
     clearFeedback();
 
     startClearTransition(async () => {
@@ -154,19 +409,29 @@ export function ProfileEditor({
         return;
       }
 
+      resetPendingFile();
+      setSavedCustomImageUrl(null);
       setDraftPresetId(null);
-      setSuccessMessage(result.message ?? "Preset avatar removed.");
+      setSuccessMessage(result.message ?? "Avatar removed.");
+      if (result.cleanupWarning) {
+        setCleanupWarningMessage(
+          "Your avatar was removed, though the previous photo file could not be cleaned up automatically.",
+        );
+      }
+      router.refresh();
     });
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8" noValidate>
+    <div className="space-y-8">
       {/* Live preview header */}
       <div className="border-line/80 flex flex-wrap items-center gap-5 border-b pb-6">
         <UserAvatar
           displayName={previewDisplayName}
           avatarType={previewAvatarType}
           avatarPresetId={previewPresetId}
+          customImageUrl={previewCustomImageUrl}
+          isLocalPreview={hasPendingUpload}
           size="2xl"
           className="ring-1 ring-black/[0.06]"
         />
@@ -176,6 +441,8 @@ export function ProfileEditor({
               displayName={previewDisplayName}
               avatarType={previewAvatarType}
               avatarPresetId={previewPresetId}
+              customImageUrl={previewCustomImageUrl}
+              isLocalPreview={hasPendingUpload}
               size="sm"
               decorative
             />
@@ -183,13 +450,15 @@ export function ProfileEditor({
               {previewDisplayName}
             </p>
           </div>
-          {email && (
-            <p className="text-soft-ink truncate text-xs">{email}</p>
-          )}
+          {email && <p className="text-soft-ink truncate text-xs">{email}</p>}
           <p className="text-soft-ink pt-0.5 text-xs">
-            {isDirty
-              ? "Previewing unsaved changes."
-              : "Preview of how your identity appears across SnapCircle."}
+            {isUploadingAvatar
+              ? "Uploading your profile photo…"
+              : hasPendingUpload
+                ? "New photo selected. Click Save changes to upload."
+                : isDirty
+                  ? "Previewing unsaved changes."
+                  : "Preview of how your identity appears across SnapCircle."}
           </p>
         </div>
       </div>
@@ -217,6 +486,12 @@ export function ProfileEditor({
             setFormError(null);
             setSuccessMessage(null);
           }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              saveProfile();
+            }
+          }}
           aria-invalid={Boolean(usernameError)}
           aria-describedby={
             usernameError ? "profile-username-error" : "profile-username-hint"
@@ -238,6 +513,66 @@ export function ProfileEditor({
         )}
       </div>
 
+      {/* Custom photo upload */}
+      <div className="border-line/80 space-y-3 border-b pb-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-ink text-sm font-medium">Custom photo</p>
+            <p className="text-soft-ink mt-0.5 text-xs">
+              JPEG, PNG, or WebP · up to 5 MB. Validated securely on upload.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={fileInputRef}
+              id="profile-avatar-file"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={isBusy || !avatarMigrationReady}
+              onChange={handleFileChange}
+              className="sr-only"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isBusy || !avatarMigrationReady}
+              onClick={() => fileInputRef.current?.click()}
+              className="h-9 rounded-full px-4 text-xs"
+            >
+              <Upload aria-hidden="true" className="size-3.5" />
+              {hasPendingUpload || isCustomSaved
+                ? "Change photo"
+                : "Upload photo"}
+            </Button>
+            {hasPendingUpload && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={isBusy}
+                onClick={handleDiscardPendingFile}
+                aria-label="Discard selected photo"
+                className="text-soft-ink hover:text-ink h-9 rounded-full px-3 text-xs"
+              >
+                <X aria-hidden="true" className="size-3.5" />
+                Clear
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {hasPendingUpload && pendingFile && (
+          <p className="border-line/80 bg-[#f3e6de]/55 text-ink rounded-lg border px-3.5 py-2 text-xs">
+            Selected: <span className="font-medium">{pendingFile.name}</span>{" "}
+            <span className="text-soft-ink">
+              ({Math.max(1, Math.round(pendingFile.size / 1024))} KB · not yet
+              uploaded)
+            </span>
+          </p>
+        )}
+      </div>
+
       {/* Preset avatar picker */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -252,7 +587,7 @@ export function ProfileEditor({
               Choose an illustration to represent your profile.
             </p>
           </div>
-          {savedProfile.avatarType === "preset" && avatarMigrationReady ? (
+          {hasSavedAvatar && avatarMigrationReady && (
             <ConfirmActionButton
               action={handleConfirmClearAvatar}
               hiddenFields={{}}
@@ -260,8 +595,16 @@ export function ProfileEditor({
               triggerVariant="outline"
               triggerSize="sm"
               triggerClassName="h-8 rounded-full px-3 text-xs"
-              title="Remove your preset avatar?"
-              description="Your profile will return to showing your initial until you pick another avatar."
+              title={
+                isCustomSaved
+                  ? "Remove your profile photo?"
+                  : "Remove your preset avatar?"
+              }
+              description={
+                isCustomSaved
+                  ? "Your profile will return to showing your initial until you upload another photo or pick a preset."
+                  : "Your profile will return to showing your initial until you pick another avatar."
+              }
               confirmLabel="Remove avatar"
               icon={
                 isClearing ? (
@@ -274,18 +617,7 @@ export function ProfileEditor({
                 )
               }
             />
-          ) : isCustomSaved ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled
-              className="h-8 rounded-full px-3 text-xs"
-            >
-              <Trash2 aria-hidden="true" className="size-3.5" />
-              Remove avatar
-            </Button>
-          ) : null}
+          )}
         </div>
 
         {!avatarMigrationReady && (
@@ -293,18 +625,8 @@ export function ProfileEditor({
             role="status"
             className="border-line bg-[#f3efe8]/80 text-soft-ink rounded-lg border px-3.5 py-2.5 text-xs leading-5"
           >
-            Preset avatars aren’t enabled in the database yet. You can still
-            update your username.
-          </p>
-        )}
-
-        {isCustomSaved && (
-          <p
-            role="status"
-            className="border-line bg-[#f3efe8]/80 text-soft-ink rounded-lg border px-3.5 py-2.5 text-xs leading-5"
-          >
-            You currently have a custom profile photo. Replacing or removing
-            custom photos will be available in a later phase.
+            Custom photos and preset avatars aren’t enabled in the database yet.
+            You can still update your username.
           </p>
         )}
 
@@ -314,8 +636,8 @@ export function ProfileEditor({
           className="grid grid-cols-2 gap-3 sm:grid-cols-4"
         >
           {AVATAR_PRESETS.map((preset) => {
-            const isSelected = !isCustomSaved && draftPresetId === preset.id;
-            const isDisabled = isBusy || !avatarMigrationReady || isCustomSaved;
+            const isSelected = !hasPendingUpload && draftPresetId === preset.id;
+            const isDisabled = isBusy || !avatarMigrationReady;
 
             return (
               <button
@@ -381,21 +703,35 @@ export function ProfileEditor({
         </p>
       )}
 
+      {cleanupWarningMessage && (
+        <p
+          role="status"
+          className="border-line bg-[#f3efe8]/85 text-soft-ink rounded-lg border px-3.5 py-2.5 text-xs leading-5"
+        >
+          {cleanupWarningMessage}
+        </p>
+      )}
+
       {/* Save / Cancel actions */}
       <div className="border-line/80 flex flex-wrap items-center gap-3 border-t pt-5">
         <Button
-          type="submit"
+          type="button"
           size="lg"
           disabled={isBusy || !isDirty}
+          onClick={saveProfile}
           className="bg-ink hover:bg-[#3a3e36] h-10 rounded-full px-5 text-white"
         >
-          {isPending && (
+          {(isSavingProfile || isUploadingAvatar) && (
             <LoaderCircle
               aria-hidden="true"
               className="size-4 animate-spin"
             />
           )}
-          {isPending ? "Saving…" : "Save changes"}
+          {isUploadingAvatar
+            ? "Uploading…"
+            : isSavingProfile
+              ? "Saving…"
+              : "Save changes"}
         </Button>
         <Button
           type="button"
@@ -408,6 +744,6 @@ export function ProfileEditor({
           Cancel
         </Button>
       </div>
-    </form>
+    </div>
   );
 }

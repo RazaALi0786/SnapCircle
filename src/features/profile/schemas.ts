@@ -124,6 +124,7 @@ export type ProfileActionResult = {
   error?: string;
   fieldErrors?: Partial<Record<"username" | "avatar", string>>;
   message?: string;
+  cleanupWarning?: boolean;
   /** Reflects persisted DB state even on partial failure. */
   savedProfile?: ProfileSnapshot;
 };

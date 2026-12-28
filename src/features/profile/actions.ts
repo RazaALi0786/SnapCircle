@@ -1,14 +1,78 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import {
+  createAdminClient,
+  isSupabaseAdminConfigured,
+} from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isAvatarPresetId, type AvatarPresetId } from "@/features/profile/presets";
 import {
+  avatarPathSchema,
   updateProfileInputSchema,
   type AvatarType,
   type ProfileActionResult,
   type ProfileSnapshot,
 } from "@/features/profile/schemas";
+
+const PROFILE_AVATARS_BUCKET = "profile-avatars";
+
+/**
+ * Deletes a superseded inactive avatar object strictly AFTER the database RPC
+ * has moved the active pointer. Never accepts a client-provided path; verifies
+ * the RPC-returned path belongs to the authenticated user's folder.
+ *
+ * Returns true if cleanup failed (caller must still report DB success).
+ * Logs only safe metadata — never logs paths, URLs, credentials, or tokens.
+ */
+async function cleanupSupersededAvatar(
+  verifiedUserId: string,
+  previousPath: unknown,
+): Promise<boolean> {
+  if (typeof previousPath !== "string" || previousPath.length === 0) {
+    return false;
+  }
+
+  const parsedPath = avatarPathSchema.safeParse(previousPath);
+  if (!parsedPath.success || !parsedPath.data.startsWith(`${verifiedUserId}/`)) {
+    console.warn("Skipped avatar cleanup due to unexpected RPC path", {
+      stage: "cleanup_previous",
+      code: "invalid_path",
+    });
+    return true;
+  }
+
+  if (!isSupabaseAdminConfigured()) {
+    console.warn("Avatar cleanup skipped: server admin client unavailable", {
+      stage: "cleanup_previous",
+      code: "admin_unconfigured",
+    });
+    return true;
+  }
+
+  try {
+    const admin = createAdminClient();
+    const { error: cleanupError } = await admin.storage
+      .from(PROFILE_AVATARS_BUCKET)
+      .remove([parsedPath.data]);
+
+    if (cleanupError) {
+      console.warn("Superseded profile avatar cleanup failed", {
+        stage: "cleanup_previous",
+        code: "cleanup_failed",
+      });
+      return true;
+    }
+
+    return false;
+  } catch (error) {
+    console.warn("Superseded profile avatar cleanup threw", {
+      stage: "cleanup_previous",
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
+    return true;
+  }
+}
 
 type RawProfileRow = {
   id: string;
@@ -156,6 +220,7 @@ export async function updateProfileAction(input: {
     let saved: ProfileSnapshot = { ...current.snapshot };
     let usernameChanged = false;
     let avatarChanged = false;
+    let cleanupWarning = false;
 
     // 1. Update username directly (column-level UPDATE granted only on username).
     if (parsed.data.username !== saved.username) {
@@ -200,17 +265,6 @@ export async function updateProfileAction(input: {
         saved.avatarPresetId !== targetPresetId;
 
       if (needsPresetUpdate) {
-        if (saved.avatarType === "custom") {
-          if (usernameChanged) safeRevalidateProfileRoutes();
-          return {
-            ok: false,
-            error: usernameChanged
-              ? "Your username was saved, but replacing a custom avatar will be available in a later phase."
-              : "Replacing a custom avatar will be available in a later phase.",
-            savedProfile: saved,
-          };
-        }
-
         if (!current.avatarMigrationReady) {
           if (usernameChanged) safeRevalidateProfileRoutes();
           return {
@@ -222,10 +276,10 @@ export async function updateProfileAction(input: {
           };
         }
 
-        const { error: rpcError } = await supabase.rpc(
-          "set_profile_preset_avatar",
-          { p_preset_id: targetPresetId },
-        );
+        const { data: previousAvatarPath, error: rpcError } =
+          await supabase.rpc("set_profile_preset_avatar", {
+            p_preset_id: targetPresetId,
+          });
 
         if (rpcError) {
           console.error("set_profile_preset_avatar RPC failed", {
@@ -257,6 +311,12 @@ export async function updateProfileAction(input: {
           avatarPresetId: targetPresetId,
         };
         avatarChanged = true;
+
+        // Clean up the old inactive custom avatar strictly AFTER DB activation succeeds.
+        cleanupWarning = await cleanupSupersededAvatar(
+          user.id,
+          previousAvatarPath,
+        );
       }
     }
 
@@ -273,7 +333,7 @@ export async function updateProfileAction(input: {
             ? "Preset avatar updated."
             : "No changes to save.";
 
-    return { ok: true, message, savedProfile: saved };
+    return { ok: true, message, cleanupWarning, savedProfile: saved };
   } catch (error) {
     console.error("Unexpected error updating profile", {
       name: error instanceof Error ? error.name : "UnknownError",
@@ -308,23 +368,18 @@ export async function clearProfileAvatarAction(): Promise<ProfileActionResult> {
       };
     }
 
-    if (current.snapshot.avatarType === "custom") {
-      return {
-        ok: false,
-        error: "Custom avatar removal will be available in a later phase.",
-        savedProfile: current.snapshot,
-      };
-    }
-
     if (current.snapshot.avatarType === "none") {
       return {
         ok: true,
         message: "No avatar is currently set.",
+        cleanupWarning: false,
         savedProfile: current.snapshot,
       };
     }
 
-    const { error: rpcError } = await supabase.rpc("clear_profile_avatar");
+    const wasCustom = current.snapshot.avatarType === "custom";
+    const { data: previousAvatarPath, error: rpcError } =
+      await supabase.rpc("clear_profile_avatar");
     if (rpcError) {
       console.error("clear_profile_avatar RPC failed", {
         code: rpcError.code,
@@ -338,11 +393,18 @@ export async function clearProfileAvatarAction(): Promise<ProfileActionResult> {
       };
     }
 
+    // Only delete the returned previous custom object AFTER clear_profile_avatar succeeds.
+    const cleanupWarning = await cleanupSupersededAvatar(
+      user.id,
+      previousAvatarPath,
+    );
+
     safeRevalidateProfileRoutes();
 
     return {
       ok: true,
-      message: "Preset avatar removed.",
+      message: wasCustom ? "Profile photo removed." : "Preset avatar removed.",
+      cleanupWarning,
       savedProfile: {
         ...current.snapshot,
         avatarType: "none",

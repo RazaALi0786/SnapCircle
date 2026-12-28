@@ -14,8 +14,12 @@ type RawProfileRow = {
   username: string;
   avatar_type?: string | null;
   avatar_preset_id?: string | null;
+  avatar_path?: string | null;
   updated_at: string | null;
 };
+
+const PROFILE_AVATARS_BUCKET = "profile-avatars";
+const AVATAR_SIGNED_URL_TTL_SECONDS = 60 * 60;
 
 function toSnapshot(row: RawProfileRow): ProfileSnapshot {
   const avatarType: AvatarType =
@@ -54,12 +58,15 @@ export default async function ProfilePage() {
       : (user.email?.split("@")[0] ?? "friend");
 
   let profile: ProfileSnapshot | null = null;
+  let initialCustomImageUrl: string | null = null;
   let avatarMigrationReady = true;
   let loadError: string | null = null;
 
   const primary = await supabase
     .from("profiles")
-    .select("id, username, avatar_type, avatar_preset_id, updated_at")
+    .select(
+      "id, username, avatar_type, avatar_preset_id, avatar_path, updated_at",
+    )
     .eq("id", user.id)
     .maybeSingle();
 
@@ -67,7 +74,22 @@ export default async function ProfilePage() {
     if (!primary.data) {
       loadError = "Your profile record could not be found.";
     } else {
-      profile = toSnapshot(primary.data as RawProfileRow);
+      const row = primary.data as RawProfileRow;
+      profile = toSnapshot(row);
+
+      if (profile.avatarType === "custom" && row.avatar_path) {
+        const { data: signedData, error: signError } = await supabase.storage
+          .from(PROFILE_AVATARS_BUCKET)
+          .createSignedUrl(row.avatar_path, AVATAR_SIGNED_URL_TTL_SECONDS);
+
+        if (signError || !signedData?.signedUrl) {
+          console.warn("Failed to sign active profile avatar on profile page", {
+            stage: "sign_profile_avatar",
+          });
+        } else {
+          initialCustomImageUrl = signedData.signedUrl;
+        }
+      }
     }
   } else if (primary.error.code === "42703") {
     avatarMigrationReady = false;
@@ -142,6 +164,7 @@ export default async function ProfilePage() {
             ) : (
               <ProfileEditor
                 initialProfile={profile}
+                initialCustomImageUrl={initialCustomImageUrl}
                 email={user.email}
                 avatarMigrationReady={avatarMigrationReady}
               />

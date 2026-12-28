@@ -20,6 +20,8 @@ export type UserAvatarProps = {
   avatarPresetId?: string | null;
   /** Pre-signed image URL resolved on the server. Never pass a raw Storage path. */
   customImageUrl?: string | null;
+  /** Permits browser blob: URLs strictly for local unsaved previews in ProfileEditor. */
+  isLocalPreview?: boolean;
   size?: UserAvatarSize;
   /** Accessible description for standalone avatars. Defaults to `${displayName}'s avatar`. */
   alt?: string;
@@ -213,6 +215,7 @@ export function UserAvatar({
   avatarType = "none",
   avatarPresetId = null,
   customImageUrl = null,
+  isLocalPreview = false,
   size = "md",
   alt,
   decorative = false,
@@ -223,10 +226,13 @@ export function UserAvatar({
   const initial = getInitial(displayName);
   const preset =
     avatarType === "preset" ? getAvatarPreset(avatarPresetId) : null;
+  const isAllowedUrl =
+    (isLocalPreview &&
+      typeof customImageUrl === "string" &&
+      customImageUrl.startsWith("blob:")) ||
+    isSafeCustomAvatarUrl(customImageUrl);
   const safeCustomUrl =
-    avatarType === "custom" &&
-    isSafeCustomAvatarUrl(customImageUrl) &&
-    failedUrl !== customImageUrl
+    avatarType === "custom" && isAllowedUrl && failedUrl !== customImageUrl
       ? customImageUrl
       : null;
 

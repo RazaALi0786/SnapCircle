@@ -1,0 +1,37 @@
+import Link from "next/link";
+import { Circle } from "lucide-react";
+import { AccountMenu } from "@/components/shared/account-menu";
+import { signOutAction } from "@/features/auth/actions";
+
+type AppHeaderProps = {
+  displayName: string;
+  email?: string;
+};
+
+export function AppHeader({ displayName, email }: AppHeaderProps) {
+  return (
+    <header className="border-line/80 bg-canvas/90 sticky top-0 z-30 -mx-4 flex h-16 items-center justify-between border-b px-4 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <Link
+        href="/dashboard"
+        className="group flex items-center gap-2.5 transition-opacity hover:opacity-85"
+        aria-label="SnapCircle dashboard"
+      >
+        <span className="bg-ink text-canvas grid size-8 place-items-center rounded-full transition-transform duration-200 group-hover:scale-105">
+          <Circle
+            aria-hidden="true"
+            className="size-[15px]"
+            strokeWidth={2.2}
+          />
+        </span>
+        <span className="text-[16px] font-semibold tracking-[-0.015em]">
+          snapcircle
+        </span>
+      </Link>
+      <AccountMenu
+        displayName={displayName}
+        email={email}
+        signOutAction={signOutAction}
+      />
+    </header>
+  );
+}

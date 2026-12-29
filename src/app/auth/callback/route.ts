@@ -30,7 +30,10 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return NextResponse.redirect(
-    new URL("/login?error=confirmation", request.nextUrl.origin),
-  );
+  const fallbackPath =
+    next === "/reset-password"
+      ? "/reset-password?error=recovery-expired"
+      : "/login?error=confirmation";
+
+  return NextResponse.redirect(new URL(fallbackPath, request.nextUrl.origin));
 }

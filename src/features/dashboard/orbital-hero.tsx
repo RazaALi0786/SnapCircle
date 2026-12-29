@@ -1,11 +1,27 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Images, LockKeyhole, Plus, Users } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { JoinCircleEntry } from "@/features/circles/join-circle-entry";
+
+const DESKTOP_MEDIA_QUERY = "(min-width: 768px)";
+
+function subscribeDesktopViewport(callback: () => void) {
+  const mediaQuery = window.matchMedia(DESKTOP_MEDIA_QUERY);
+  mediaQuery.addEventListener("change", callback);
+  return () => mediaQuery.removeEventListener("change", callback);
+}
+
+function getDesktopViewportSnapshot(): boolean {
+  return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
+}
+
+function getDesktopViewportServerSnapshot(): boolean | null {
+  return null;
+}
 
 type OrbitalHeroProps = {
   displayName: string;
@@ -83,6 +99,9 @@ const FALLBACK_MAT_TONES = [
   "bg-[#f2ece4] border-[#e1d8cb] text-[#8d644d]",
 ];
 
+const MIN_MOBILE_CARDS_PER_TRACK = 5;
+const MOBILE_MARQUEE_SECONDS_PER_CARD = 3.6;
+
 function MobileHeroCarousel({
   urls,
   onImageError,
@@ -90,103 +109,53 @@ function MobileHeroCarousel({
   urls: string[];
   onImageError: (url: string) => void;
 }) {
-  const viewportRef = useRef<HTMLDivElement | null>(null);
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const pausedReasonsRef = useRef<Set<string>>(new Set());
   const resumeTimerRef = useRef<number | null>(null);
-  const virtualScrollRef = useRef(0);
+  const [isTouchPaused, setIsTouchPaused] = useState(false);
 
-  // Repeat short sequences (e.g. 2 photos -> 4 visual slots per track) so the
-  // carousel fills 360px-430px seamlessly without extra queries or signed URLs.
-  const baseSequence = urls.length === 2 ? [...urls, ...urls] : urls;
+  // Repeat short sequences (e.g. 2–3 photos -> 6 visual slots per track) so each
+  // track comfortably exceeds 360px–430px viewports with zero visible gaps or extra queries.
+  const repeatCount = Math.max(
+    1,
+    Math.ceil(MIN_MOBILE_CARDS_PER_TRACK / urls.length),
+  );
+  const baseSequence = Array.from({ length: repeatCount }, () => urls).flat();
+  const durationSeconds = Math.max(
+    14,
+    Math.round(baseSequence.length * MOBILE_MARQUEE_SECONDS_PER_CARD),
+  );
 
   useEffect(() => {
-    const viewport = viewportRef.current;
-    const track = trackRef.current;
-    if (!viewport || !track || typeof window === "undefined") return;
-
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reducedMotion.matches) return;
-
-    const mobileMedia = window.matchMedia("(max-width: 767px)");
-    const speedPxPerSecond = 26;
-    let rafId = 0;
-    let lastTimestamp = 0;
-    virtualScrollRef.current = viewport.scrollLeft;
-
-    function tick(timestamp: number) {
-      if (!viewport || !track) return;
-
-      if (lastTimestamp === 0) lastTimestamp = timestamp;
-      const deltaSeconds = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
-      lastTimestamp = timestamp;
-
-      const isPaused =
-        pausedReasonsRef.current.size > 0 ||
-        document.hidden ||
-        reducedMotion.matches ||
-        !mobileMedia.matches;
-
-      const loopWidth = track.offsetWidth;
-      if (!isPaused && loopWidth > 0) {
-        virtualScrollRef.current += deltaSeconds * speedPxPerSecond;
-        if (virtualScrollRef.current >= loopWidth) {
-          virtualScrollRef.current -= loopWidth;
-        }
-        viewport.scrollLeft = virtualScrollRef.current;
-      }
-
-      rafId = window.requestAnimationFrame(tick);
-    }
-
-    rafId = window.requestAnimationFrame(tick);
-
     return () => {
-      window.cancelAnimationFrame(rafId);
       if (resumeTimerRef.current !== null) {
         window.clearTimeout(resumeTimerRef.current);
       }
     };
-  }, [baseSequence.length]);
+  }, []);
 
-  function pause(reason: string) {
+  function pauseForTouch() {
     if (resumeTimerRef.current !== null) {
       window.clearTimeout(resumeTimerRef.current);
       resumeTimerRef.current = null;
     }
-    pausedReasonsRef.current.add(reason);
+    setIsTouchPaused(true);
   }
 
-  function resume(reason: string, delayMs = 0) {
+  function scheduleResume(delayMs: number) {
     if (resumeTimerRef.current !== null) {
       window.clearTimeout(resumeTimerRef.current);
+    }
+    resumeTimerRef.current = window.setTimeout(() => {
       resumeTimerRef.current = null;
-    }
-
-    const finalize = () => {
-      const viewport = viewportRef.current;
-      const track = trackRef.current;
-      if (viewport && track && track.offsetWidth > 0) {
-        const loopWidth = track.offsetWidth;
-        const normalized =
-          ((viewport.scrollLeft % loopWidth) + loopWidth) % loopWidth;
-        virtualScrollRef.current = normalized;
-      }
-      pausedReasonsRef.current.delete(reason);
-    };
-
-    if (delayMs > 0) {
-      resumeTimerRef.current = window.setTimeout(finalize, delayMs);
-    } else {
-      finalize();
-    }
+      setIsTouchPaused(false);
+    }, delayMs);
   }
 
-  function renderTrack(trackKey: string, ref?: React.Ref<HTMLDivElement>) {
+  function renderTrack(trackKey: "a" | "b", isClone = false) {
     return (
       <div
-        ref={ref}
-        className="flex shrink-0 items-center gap-2.5 pr-2.5"
+        className={`flex shrink-0 items-center gap-2.5 pr-2.5 ${
+          isClone ? "sc-hero-marquee-clone" : ""
+        }`}
       >
         {baseSequence.map((url, idx) => {
           const tiltClass =
@@ -207,7 +176,8 @@ function MobileHeroCarousel({
                   alt=""
                   fill
                   unoptimized
-                  loading={trackKey === "a" && idx < 4 ? "eager" : "lazy"}
+                  loading={trackKey === "a" && idx < 3 ? "eager" : "lazy"}
+                  decoding="async"
                   sizes="92px"
                   draggable={false}
                   onError={() => onImageError(url)}
@@ -223,23 +193,23 @@ function MobileHeroCarousel({
 
   return (
     <div
-      ref={viewportRef}
-      onPointerEnter={(event) => {
-        if (event.pointerType === "mouse") pause("hover");
-      }}
-      onPointerLeave={(event) => {
-        if (event.pointerType === "mouse") resume("hover");
-      }}
-      onTouchStart={() => pause("touch")}
-      onTouchEnd={() => resume("touch", 1600)}
-      onTouchCancel={() => resume("touch", 800)}
-      onFocus={() => pause("focus")}
-      onBlur={() => resume("focus")}
-      className="sc-scrollbar-none w-full min-w-0 overflow-x-auto py-2 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] [touch-action:pan-x_pan-y] [-webkit-mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
+      onTouchStart={pauseForTouch}
+      onTouchEnd={() => scheduleResume(1400)}
+      onTouchCancel={() => scheduleResume(700)}
+      className="sc-hero-marquee-viewport sc-scrollbar-none w-full min-w-0 py-2 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] [touch-action:pan-x_pan-y] [-webkit-mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
     >
-      <div className="flex w-max items-center">
-        {renderTrack("a", trackRef)}
-        {renderTrack("b")}
+      <div
+        className={`sc-hero-marquee-track ${
+          isTouchPaused ? "sc-hero-marquee-paused" : ""
+        }`}
+        style={
+          {
+            "--sc-marquee-duration": `${durationSeconds}s`,
+          } as React.CSSProperties
+        }
+      >
+        {renderTrack("a")}
+        {renderTrack("b", true)}
       </div>
     </div>
   );
@@ -257,8 +227,14 @@ export function OrbitalHero({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const planeRef = useRef<HTMLDivElement | null>(null);
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const isDesktopViewport = useSyncExternalStore(
+    subscribeDesktopViewport,
+    getDesktopViewportSnapshot,
+    getDesktopViewportServerSnapshot,
+  );
 
   useEffect(() => {
+    if (isDesktopViewport !== true) return;
     const stage = stageRef.current;
     const plane = planeRef.current;
     if (!stage || !plane || typeof window === "undefined") return;
@@ -301,7 +277,7 @@ export function OrbitalHero({
       stage.removeEventListener("pointermove", handlePointerMove);
       stage.removeEventListener("pointerleave", handlePointerLeave);
     };
-  }, []);
+  }, [isDesktopViewport]);
 
   const usableUrls = heroPlateUrls.filter((url) => !failedUrls.includes(url));
   const showMemoryCount =
@@ -459,7 +435,7 @@ export function OrbitalHero({
                   <div
                     className={`relative overflow-hidden rounded-[6px] border bg-[#fffefa] p-1 shadow-[0_14px_28px_-16px_rgba(37,39,34,0.24)] ${slot.sizeClass} ${slot.rotationClass} border-line/90`}
                   >
-                    {url ? (
+                    {isDesktopViewport === true && url ? (
                       <div className="relative h-full w-full overflow-hidden rounded-[3px] bg-[#eae8df]">
                         <Image
                           src={url}
@@ -467,6 +443,7 @@ export function OrbitalHero({
                           fill
                           unoptimized
                           loading={index < 4 ? "eager" : "lazy"}
+                          decoding="async"
                           sizes="(min-width: 1280px) 144px, 120px"
                           onError={() =>
                             setFailedUrls((current) =>
@@ -491,61 +468,79 @@ export function OrbitalHero({
           </div>
         </div>
 
-        {/* Mobile carousel strip (2+ photos auto-scroll smoothly; 1 centered; 0 fallback mats) */}
+        {/* Mobile carousel strip (mounted only on mobile viewport so hidden images are never eagerly fetched) */}
         <div
           aria-hidden="true"
-          className="border-line/70 relative flex w-full min-w-0 flex-col items-center border-t pt-4 md:hidden"
+          className="border-line/70 relative flex min-h-[132px] w-full min-w-0 flex-col items-center justify-center border-t pt-4 md:hidden"
         >
-          {usableUrls.length >= 2 ? (
-            <MobileHeroCarousel
-              urls={usableUrls}
-              onImageError={(url) =>
-                setFailedUrls((current) =>
-                  current.includes(url) ? current : [...current, url],
-                )
-              }
-            />
-          ) : usableUrls.length === 1 ? (
-            <div className="px-2 py-1.5">
-              <div className="border-line/90 relative aspect-[4/5] w-[124px] overflow-hidden rounded-[6px] border bg-[#fffefa] p-1 shadow-[0_8px_18px_-12px_rgba(37,39,34,0.22)]">
-                <div className="relative h-full w-full overflow-hidden rounded-[3px] bg-[#eae8df]">
-                  <Image
-                    src={usableUrls[0]}
-                    alt=""
-                    fill
-                    unoptimized
-                    loading="eager"
-                    sizes="124px"
-                    onError={() =>
-                      setFailedUrls((current) =>
-                        current.includes(usableUrls[0])
-                          ? current
-                          : [...current, usableUrls[0]],
-                      )
-                    }
-                    className="object-cover"
-                  />
+          {isDesktopViewport === false ? (
+            usableUrls.length >= 2 ? (
+              <MobileHeroCarousel
+                urls={usableUrls}
+                onImageError={(url) =>
+                  setFailedUrls((current) =>
+                    current.includes(url) ? current : [...current, url],
+                  )
+                }
+              />
+            ) : usableUrls.length === 1 ? (
+              <div className="px-2 py-1.5">
+                <div className="border-line/90 relative aspect-[4/5] w-[124px] overflow-hidden rounded-[6px] border bg-[#fffefa] p-1 shadow-[0_8px_18px_-12px_rgba(37,39,34,0.22)]">
+                  <div className="relative h-full w-full overflow-hidden rounded-[3px] bg-[#eae8df]">
+                    <Image
+                      src={usableUrls[0]}
+                      alt=""
+                      fill
+                      unoptimized
+                      loading="eager"
+                      decoding="async"
+                      sizes="124px"
+                      onError={() =>
+                        setFailedUrls((current) =>
+                          current.includes(usableUrls[0])
+                            ? current
+                            : [...current, usableUrls[0]],
+                        )
+                      }
+                      className="object-cover"
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="mx-auto grid w-full max-w-[264px] grid-cols-3 gap-2.5 px-1.5 py-1.5">
+                {[0, 1, 2].map((idx) => (
+                  <div
+                    key={idx}
+                    className={`flex aspect-[4/5] w-full min-w-0 flex-col items-center justify-center rounded-[6px] border p-1 ${
+                      FALLBACK_MAT_TONES[idx]
+                    } ${
+                      idx === 0
+                        ? "-rotate-2"
+                        : idx === 2
+                          ? "rotate-2"
+                          : "-translate-y-1"
+                    }`}
+                  >
+                    <Images className="size-4 opacity-50" strokeWidth={1.6} />
+                    <span className="mt-1.5 h-1 w-6 rounded-full bg-current opacity-15" />
+                  </div>
+                ))}
+              </div>
+            )
           ) : (
             <div className="mx-auto grid w-full max-w-[264px] grid-cols-3 gap-2.5 px-1.5 py-1.5">
               {[0, 1, 2].map((idx) => (
                 <div
                   key={idx}
-                  className={`flex aspect-[4/5] w-full min-w-0 flex-col items-center justify-center rounded-[6px] border p-1 ${
-                    FALLBACK_MAT_TONES[idx]
-                  } ${
+                  className={`aspect-[4/5] w-full min-w-0 rounded-[6px] border border-line/70 bg-[#efeee8] ${
                     idx === 0
                       ? "-rotate-2"
                       : idx === 2
                         ? "rotate-2"
                         : "-translate-y-1"
                   }`}
-                >
-                  <Images className="size-4 opacity-50" strokeWidth={1.6} />
-                  <span className="mt-1.5 h-1 w-6 rounded-full bg-current opacity-15" />
-                </div>
+                />
               ))}
             </div>
           )}

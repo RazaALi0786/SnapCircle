@@ -343,6 +343,15 @@
   }
 }
 
+@keyframes sc-hero-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
 @layer utilities {
   .sc-orbit-stage {
     perspective: 1200px;
@@ -373,6 +382,23 @@
     animation: sc-drawer-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
+  .sc-hero-marquee-viewport {
+    overflow: hidden;
+  }
+
+  .sc-hero-marquee-track {
+    display: flex;
+    width: max-content;
+    align-items: center;
+    will-change: transform;
+    animation: sc-hero-marquee var(--sc-marquee-duration, 22s) linear infinite;
+  }
+
+  .sc-hero-marquee-paused,
+  .sc-hero-marquee-viewport:focus-within .sc-hero-marquee-track {
+    animation-play-state: paused;
+  }
+
   .sc-scrollbar-none {
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -394,5 +420,19 @@
   .sc-orbit-float,
   .sc-drawer-in {
     animation: none !important;
+  }
+
+  .sc-hero-marquee-viewport {
+    overflow-x: auto;
+  }
+
+  .sc-hero-marquee-track {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto;
+  }
+
+  .sc-hero-marquee-clone {
+    display: none;
   }
 }

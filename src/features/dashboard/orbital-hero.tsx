@@ -34,61 +34,58 @@ type OrbitalHeroProps = {
 };
 
 type PlateSlot = {
-  positionClass: string;
+  startAngle: string;
+  orbit: "primary" | "secondary";
+  duration: string;
   sizeClass: string;
   rotationClass: string;
-  zDepth: string;
-  delay: string;
   hideOnCompact?: boolean;
-  hideOnMobile?: boolean;
 };
 
 const DESKTOP_PLATE_SLOTS: PlateSlot[] = [
   {
-    positionClass: "top-[10%] left-[4%]",
-    sizeClass: "h-[112px] w-[90px] sm:h-[126px] sm:w-[100px] xl:h-[138px] xl:w-[112px]",
-    rotationClass: "-rotate-[7deg]",
-    zDepth: "28px",
-    delay: "0s",
+    startAngle: "-135deg",
+    orbit: "primary",
+    duration: "52s",
+    sizeClass: "h-[78px] w-[62px] lg:h-[90px] lg:w-[72px] xl:h-[98px] xl:w-[78px]",
+    rotationClass: "-rotate-[6deg]",
   },
   {
-    positionClass: "top-[6%] right-[8%]",
-    sizeClass: "h-[88px] w-[118px] sm:h-[96px] sm:w-[132px] xl:h-[108px] xl:w-[144px]",
-    rotationClass: "rotate-[6deg]",
-    zDepth: "18px",
-    delay: "-1.6s",
+    startAngle: "-45deg",
+    orbit: "primary",
+    duration: "52s",
+    sizeClass: "h-[60px] w-[80px] lg:h-[70px] lg:w-[94px] xl:h-[76px] xl:w-[102px]",
+    rotationClass: "rotate-[5deg]",
   },
   {
-    positionClass: "bottom-[10%] left-[12%]",
-    sizeClass: "h-[84px] w-[112px] sm:h-[94px] sm:w-[126px] xl:h-[102px] xl:w-[138px]",
+    startAngle: "135deg",
+    orbit: "primary",
+    duration: "52s",
+    sizeClass: "h-[60px] w-[80px] lg:h-[70px] lg:w-[94px] xl:h-[76px] xl:w-[102px]",
     rotationClass: "rotate-[4deg]",
-    zDepth: "22px",
-    delay: "-3.1s",
   },
   {
-    positionClass: "bottom-[8%] right-[4%]",
-    sizeClass: "h-[110px] w-[88px] sm:h-[122px] sm:w-[98px] xl:h-[134px] xl:w-[106px]",
+    startAngle: "45deg",
+    orbit: "primary",
+    duration: "52s",
+    sizeClass: "h-[78px] w-[62px] lg:h-[90px] lg:w-[72px] xl:h-[98px] xl:w-[78px]",
     rotationClass: "-rotate-[5deg]",
-    zDepth: "32px",
-    delay: "-4.4s",
   },
   {
-    positionClass: "top-[42%] right-[0%]",
-    sizeClass: "h-[68px] w-[88px] xl:h-[78px] xl:w-[98px]",
-    rotationClass: "rotate-[9deg]",
-    zDepth: "12px",
-    delay: "-2.3s",
+    startAngle: "0deg",
+    orbit: "secondary",
+    duration: "64s",
+    sizeClass: "h-[58px] w-[72px]",
+    rotationClass: "rotate-[7deg]",
     hideOnCompact: true,
-    hideOnMobile: true,
   },
   {
-    positionClass: "top-[46%] left-[0%]",
-    sizeClass: "h-[66px] w-[82px] xl:h-[74px] xl:w-[92px]",
-    rotationClass: "-rotate-[10deg]",
-    zDepth: "10px",
-    delay: "-5.2s",
+    startAngle: "180deg",
+    orbit: "secondary",
+    duration: "64s",
+    sizeClass: "h-[58px] w-[72px]",
+    rotationClass: "-rotate-[7deg]",
     hideOnCompact: true,
-    hideOnMobile: true,
   },
 ];
 
@@ -384,83 +381,107 @@ export function OrbitalHero({
           aria-hidden="true"
           className="sc-orbit-stage relative hidden h-[260px] w-full items-center justify-center md:flex lg:h-[296px] xl:h-[330px]"
         >
+          {/* Central focal emblem remains strictly stationary */}
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+            <div className="flex size-24 flex-col items-center justify-center rounded-full border border-[var(--dashboard-terracotta-border)] bg-[#fffefa] shadow-[0_14px_34px_-18px_rgba(37,39,34,0.22)] lg:size-28">
+              {hasCirclesError ? (
+                <Images className="text-soft-ink size-6" strokeWidth={1.6} />
+              ) : (
+                <>
+                  <span className="font-display text-ink text-[34px] leading-none lg:text-[40px]">
+                    {circleCount}
+                  </span>
+                  <span className="text-soft-ink mt-1 text-[10px] font-semibold tracking-[0.08em] uppercase">
+                    {circleCount === 1 ? "Circle" : "Circles"}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
           <div
             ref={planeRef}
             className="sc-orbit-plane relative h-full w-full"
           >
             {/* Subtle elliptical orbital rings */}
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center">
               <span className="sc-orbit-ring block h-[220px] w-[220px] rounded-full border border-[var(--dashboard-terracotta-border)] lg:h-[268px] lg:w-[268px] xl:h-[304px] xl:w-[304px]" />
             </div>
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center">
               <span className="sc-orbit-ring-reverse block h-[168px] w-[168px] rounded-full border border-dashed border-[#d9d7ce] lg:h-[204px] lg:w-[204px] xl:h-[234px] xl:w-[234px]" />
             </div>
 
-            {/* Central focal emblem */}
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <div className="flex size-24 flex-col items-center justify-center rounded-full border border-[var(--dashboard-terracotta-border)] bg-[#fffefa] shadow-[0_14px_34px_-18px_rgba(37,39,34,0.22)] lg:size-28">
-                {hasCirclesError ? (
-                  <Images className="text-soft-ink size-6" strokeWidth={1.6} />
-                ) : (
-                  <>
-                    <span className="font-display text-ink text-[34px] leading-none lg:text-[40px]">
-                      {circleCount}
-                    </span>
-                    <span className="text-soft-ink mt-1 text-[10px] font-semibold tracking-[0.08em] uppercase">
-                      {circleCount === 1 ? "Circle" : "Circles"}
-                    </span>
-                  </>
-                )}
-              </div>
+            {/* Subtle circular track matching primary planet orbit */}
+            <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center">
+              <span
+                className="block rounded-full border border-dotted border-[var(--dashboard-terracotta-border)]/70"
+                style={{
+                  width: "calc(var(--orbit-radius-primary) * 2)",
+                  height: "calc(var(--orbit-radius-primary) * 2)",
+                }}
+              />
             </div>
 
-            {/* Floating photo plates (or restrained cream/terracotta print mats when empty) */}
+            {/* Orbiting photo plates (counter-rotated so every photo stays upright) */}
             {DESKTOP_PLATE_SLOTS.map((slot, index) => {
               const url = usableUrls[index];
               const tone = FALLBACK_MAT_TONES[index % FALLBACK_MAT_TONES.length];
+              const isSecondary = slot.orbit === "secondary";
 
               return (
                 <div
                   key={index}
-                  className={`sc-orbit-float absolute ${slot.positionClass} ${
-                    slot.hideOnCompact ? "hidden xl:block" : ""
-                  }`}
+                  className={`absolute top-1/2 left-1/2 ${
+                    isSecondary
+                      ? "sc-orbit-planet-ccw z-[8]"
+                      : "sc-orbit-planet-cw z-10"
+                  } ${slot.hideOnCompact ? "hidden xl:block" : ""}`}
                   style={
                     {
-                      "--orbit-z": slot.zDepth,
-                      animationDelay: slot.delay,
+                      "--orbit-start": slot.startAngle,
+                      "--orbit-radius": isSecondary
+                        ? "var(--orbit-radius-secondary)"
+                        : "var(--orbit-radius-primary)",
+                      "--orbit-duration": slot.duration,
                     } as React.CSSProperties
                   }
                 >
-                  <div
-                    className={`relative overflow-hidden rounded-[6px] border bg-[#fffefa] p-1 shadow-[0_14px_28px_-16px_rgba(37,39,34,0.24)] ${slot.sizeClass} ${slot.rotationClass} border-line/90`}
-                  >
-                    {isDesktopViewport === true && url ? (
-                      <div className="relative h-full w-full overflow-hidden rounded-[3px] bg-[#eae8df]">
-                        <Image
-                          src={url}
-                          alt=""
-                          fill
-                          unoptimized
-                          loading={index < 4 ? "eager" : "lazy"}
-                          decoding="async"
-                          sizes="(min-width: 1280px) 144px, 120px"
-                          onError={() =>
-                            setFailedUrls((current) =>
-                              current.includes(url) ? current : [...current, url],
-                            )
-                          }
-                          className="object-cover"
-                        />
-                      </div>
-                    ) : (
-                      <div
-                        className={`flex h-full w-full flex-col items-center justify-center rounded-[3px] border ${tone}`}
-                      >
-                        <Images className="size-4 opacity-50" strokeWidth={1.6} />
-                        <span className="mt-2 h-1 w-8 rounded-full bg-current opacity-15" />
-                      </div>
-                    )}
+                  <div className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2">
+                    <div
+                      className={`relative overflow-hidden rounded-[6px] border bg-[#fffefa] p-1 shadow-[0_14px_28px_-16px_rgba(37,39,34,0.24)] ${slot.sizeClass} ${slot.rotationClass} border-line/90`}
+                    >
+                      {isDesktopViewport === true && url ? (
+                        <div className="relative h-full w-full overflow-hidden rounded-[3px] bg-[#eae8df]">
+                          <Image
+                            src={url}
+                            alt=""
+                            fill
+                            unoptimized
+                            loading={index < 4 ? "eager" : "lazy"}
+                            decoding="async"
+                            sizes="(min-width: 1280px) 102px, 94px"
+                            onError={() =>
+                              setFailedUrls((current) =>
+                                current.includes(url)
+                                  ? current
+                                  : [...current, url],
+                              )
+                            }
+                            className="object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          className={`flex h-full w-full flex-col items-center justify-center rounded-[3px] border ${tone}`}
+                        >
+                          <Images
+                            className="size-4 opacity-50"
+                            strokeWidth={1.6}
+                          />
+                          <span className="mt-2 h-1 w-8 rounded-full bg-current opacity-15" />
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               );

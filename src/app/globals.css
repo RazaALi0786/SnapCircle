@@ -324,6 +324,32 @@
   }
 }
 
+@keyframes sc-orbit-arm-cw {
+  from {
+    transform: rotate(var(--orbit-start, 0deg))
+      translateX(var(--orbit-radius, 112px))
+      rotate(calc(-1 * var(--orbit-start, 0deg)));
+  }
+  to {
+    transform: rotate(calc(var(--orbit-start, 0deg) + 360deg))
+      translateX(var(--orbit-radius, 112px))
+      rotate(calc(-1 * (var(--orbit-start, 0deg) + 360deg)));
+  }
+}
+
+@keyframes sc-orbit-arm-ccw {
+  from {
+    transform: rotate(var(--orbit-start, 0deg))
+      translateX(var(--orbit-radius, 134px))
+      rotate(calc(-1 * var(--orbit-start, 0deg)));
+  }
+  to {
+    transform: rotate(calc(var(--orbit-start, 0deg) - 360deg))
+      translateX(var(--orbit-radius, 134px))
+      rotate(calc(-1 * (var(--orbit-start, 0deg) - 360deg)));
+  }
+}
+
 @keyframes sc-orbit-float {
   0%,
   100% {
@@ -356,6 +382,22 @@
   .sc-orbit-stage {
     perspective: 1200px;
     perspective-origin: 50% 50%;
+    --orbit-radius-primary: 96px;
+    --orbit-radius-secondary: 118px;
+  }
+
+  @media (min-width: 1024px) {
+    .sc-orbit-stage {
+      --orbit-radius-primary: 110px;
+      --orbit-radius-secondary: 132px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .sc-orbit-stage {
+      --orbit-radius-primary: 118px;
+      --orbit-radius-secondary: 144px;
+    }
   }
 
   .sc-orbit-plane {
@@ -371,6 +413,39 @@
   .sc-orbit-ring-reverse {
     transform: rotateX(72deg) rotateY(-12deg) rotateZ(0deg);
     animation: sc-orbit-spin-reverse 74s linear infinite;
+  }
+
+  .sc-orbit-planet-cw {
+    width: 0;
+    height: 0;
+    transform-origin: 0 0;
+    transform: rotate(var(--orbit-start, 0deg))
+      translateX(var(--orbit-radius, var(--orbit-radius-primary)))
+      rotate(calc(-1 * var(--orbit-start, 0deg)));
+    will-change: transform;
+    animation: sc-orbit-arm-cw var(--orbit-duration, 52s) linear infinite;
+  }
+
+  .sc-orbit-planet-ccw {
+    width: 0;
+    height: 0;
+    transform-origin: 0 0;
+    transform: rotate(var(--orbit-start, 0deg))
+      translateX(var(--orbit-radius, var(--orbit-radius-secondary)))
+      rotate(calc(-1 * var(--orbit-start, 0deg)));
+    will-change: transform;
+    animation: sc-orbit-arm-ccw var(--orbit-duration, 64s) linear infinite;
+  }
+
+  .sc-orbit-stage:hover .sc-orbit-ring,
+  .sc-orbit-stage:hover .sc-orbit-ring-reverse,
+  .sc-orbit-stage:hover .sc-orbit-planet-cw,
+  .sc-orbit-stage:hover .sc-orbit-planet-ccw,
+  .sc-orbit-stage:focus-within .sc-orbit-ring,
+  .sc-orbit-stage:focus-within .sc-orbit-ring-reverse,
+  .sc-orbit-stage:focus-within .sc-orbit-planet-cw,
+  .sc-orbit-stage:focus-within .sc-orbit-planet-ccw {
+    animation-play-state: paused;
   }
 
   .sc-orbit-float {
@@ -418,8 +493,15 @@
   .sc-orbit-ring,
   .sc-orbit-ring-reverse,
   .sc-orbit-float,
+  .sc-orbit-planet-cw,
+  .sc-orbit-planet-ccw,
   .sc-drawer-in {
     animation: none !important;
+  }
+
+  .sc-orbit-planet-cw,
+  .sc-orbit-planet-ccw {
+    will-change: auto;
   }
 
   .sc-hero-marquee-viewport {

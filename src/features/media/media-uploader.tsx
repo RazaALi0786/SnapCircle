@@ -202,6 +202,7 @@ export function MediaUploader({
   const uploadUrls = useRef(new Set<string>());
   const activeUploads = useRef(new Map<string, TusUpload>());
   const cancelledUploads = useRef(new Set<string>());
+  const triggeredDerivatives = useRef(new Set<string>());
 
   useEffect(() => {
     const uploads = activeUploads.current;
@@ -325,6 +326,28 @@ export function MediaUploader({
     });
   }
 
+  function triggerImageDerivatives(
+    mediaId: string,
+    mediaType: "image" | "video",
+  ) {
+    if (mediaType !== "image") return;
+    const normalizedId = mediaId.toLowerCase();
+    if (triggeredDerivatives.current.has(normalizedId)) return;
+    triggeredDerivatives.current.add(normalizedId);
+
+    try {
+      void fetch(`/api/media/${encodeURIComponent(normalizedId)}/derivatives`, {
+        method: "POST",
+        keepalive: true,
+        credentials: "same-origin",
+      }).catch(() => {
+        // Best-effort fast path only; the background worker handles retries.
+      });
+    } catch {
+      // Never let a derivative trigger error affect upload completion.
+    }
+  }
+
   async function finalizeUpload(item: UploadItem, mediaId: string) {
     updateItem(item.key, { status: "finishing", progress: 100, mediaId });
     const result = await completeMediaUpload(mediaId);
@@ -345,6 +368,7 @@ export function MediaUploader({
       uploadedToStorage: true,
       error: undefined,
     });
+    triggerImageDerivatives(mediaId, item.mediaType);
     return true;
   }
 
@@ -461,6 +485,7 @@ export function MediaUploader({
           progress: 100,
           uploadedToStorage: true,
         });
+        triggerImageDerivatives(mediaId, item.mediaType);
         return true;
       }
 
@@ -638,6 +663,12 @@ export function MediaUploader({
     (item) => item.status === "failed" || item.status === "cancelled",
   ).length;
   const attempted = items.some((item) => item.status !== "ready");
+  const allCompleted =
+    items.length > 0 && items.every((item) => item.status === "completed");
+  const hasCompletedImage = items.some(
+    (item) => item.status === "completed" && item.mediaType === "image",
+  );
+  const showImageSuccessSummary = allCompleted && hasCompletedImage;
 
   return (
     <div className="space-y-5">
@@ -737,30 +768,48 @@ export function MediaUploader({
             </Button>
           </div>
 
-          {attempted && (
-            <div className="space-y-2">
-              <div className="flex justify-between text-xs">
-                <span className="text-ink">Overall progress</span>
-                <span className="text-soft-ink">
-                  {overallProgress}% · {completedCount} complete · {failedCount}{" "}
-                  need attention
-                </span>
-              </div>
+          {attempted &&
+            (showImageSuccessSummary ? (
               <div
-                className="h-1.5 overflow-hidden rounded-full bg-[#e8e6de]"
-                role="progressbar"
-                aria-label="Overall upload progress"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={overallProgress}
+                role="status"
+                aria-live="polite"
+                className="border-olive/20 text-ink flex items-center gap-2 rounded-md border bg-[#eff1ea] px-3.5 py-2.5 text-xs"
               >
-                <div
-                  className="bg-olive h-full rounded-full transition-[width]"
-                  style={{ width: `${overallProgress}%` }}
+                <Check
+                  aria-hidden="true"
+                  className="text-olive size-4 shrink-0"
                 />
+                <span className="font-medium">Uploaded successfully</span>
+                {items.length > 1 && (
+                  <span className="text-soft-ink">
+                    · {items.length} files complete
+                  </span>
+                )}
               </div>
-            </div>
-          )}
+            ) : (
+              <div className="space-y-2">
+                <div className="flex justify-between text-xs">
+                  <span className="text-ink">Overall progress</span>
+                  <span className="text-soft-ink">
+                    {overallProgress}% · {completedCount} complete ·{" "}
+                    {failedCount} need attention
+                  </span>
+                </div>
+                <div
+                  className="h-1.5 overflow-hidden rounded-full bg-[#e8e6de]"
+                  role="progressbar"
+                  aria-label="Overall upload progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={overallProgress}
+                >
+                  <div
+                    className="bg-olive h-full rounded-full transition-[width]"
+                    style={{ width: `${overallProgress}%` }}
+                  />
+                </div>
+              </div>
+            ))}
 
           <ul className="divide-line border-line divide-y border-y">
             {items.map((item) => (
@@ -795,19 +844,37 @@ export function MediaUploader({
                   <p className="text-ink truncate text-sm font-medium">
                     {item.file.name}
                   </p>
-                  <p className="text-soft-ink mt-0.5 text-xs">
-                    {formatBytes(item.file.size)} ·{" "}
-                    {item.status === "uploading"
-                      ? `${item.progress}%`
-                      : item.status === "finishing"
-                        ? "Verifying upload…"
-                        : item.status === "completed"
-                          ? "Uploaded"
-                          : item.status === "failed" ||
-                              item.status === "cancelled"
-                            ? item.error
-                            : "Ready"}
-                  </p>
+                  {item.status === "completed" && item.mediaType === "image" ? (
+                    <p
+                      role="status"
+                      className="text-olive mt-0.5 flex items-center gap-1.5 text-xs font-medium"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="sc-wink-pop inline-block text-sm leading-none"
+                      >
+                        😉
+                      </span>
+                      <span>Uploaded successfully</span>
+                      <span className="text-soft-ink font-normal">
+                        · {formatBytes(item.file.size)}
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="text-soft-ink mt-0.5 text-xs">
+                      {formatBytes(item.file.size)} ·{" "}
+                      {item.status === "uploading"
+                        ? `${item.progress}%`
+                        : item.status === "finishing"
+                          ? "Verifying upload…"
+                          : item.status === "completed"
+                            ? "Uploaded"
+                            : item.status === "failed" ||
+                                item.status === "cancelled"
+                              ? item.error
+                              : "Ready"}
+                    </p>
+                  )}
                   {(item.status === "uploading" ||
                     item.status === "finishing") && (
                     <div

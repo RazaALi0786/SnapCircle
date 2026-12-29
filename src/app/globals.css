@@ -178,6 +178,24 @@
   }
 }
 
+@keyframes sc-wink-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.78) rotate(-8deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.12) rotate(5deg);
+  }
+  75% {
+    transform: scale(0.97) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
 @layer utilities {
   .sc-shell {
     @apply mx-auto w-full max-w-[1560px] px-4 sm:px-6 lg:px-10;
@@ -205,6 +223,11 @@
 
   .sc-photo-in {
     animation: sc-photo-in 0.38s ease-out both;
+  }
+
+  .sc-wink-pop {
+    animation: sc-wink-pop 0.52s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+    transform-origin: center bottom;
   }
 
   .sc-loading-surface {
@@ -262,6 +285,7 @@
   .sc-slide-next,
   .sc-slide-prev,
   .sc-photo-in,
+  .sc-wink-pop,
   .sc-loading-surface {
     animation: none !important;
   }

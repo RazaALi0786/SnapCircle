@@ -5,6 +5,14 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
+  createAdminClient,
+  isSupabaseAdminConfigured,
+} from "@/lib/supabase/admin";
+import {
+  CIRCLE_AVATARS_BUCKET,
+  isValidCircleAvatarPathForCircle,
+} from "@/features/circles/avatar-schemas";
+import {
   circleIdSchema,
   circleSchema,
   invitationSchema,
@@ -96,18 +104,43 @@ export async function updateCircleAction(
 
 export async function deleteCircleAction(formData: FormData) {
   const circleId = circleIdSchema.parse(formData.get("circleId"));
+  const normalizedCircleId = circleId.toLowerCase();
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=%2Fdashboard");
 
-  const { data: circle } = await supabase
+  let circleOwnerId: string | null = null;
+  let activeAvatarPath: string | null = null;
+
+  const primaryCircle = await supabase
     .from("circles")
-    .select("owner_id")
+    .select("owner_id, avatar_type, avatar_path")
     .eq("id", circleId)
     .maybeSingle();
-  if (!circle || circle.owner_id !== user.id) {
+
+  if (primaryCircle.error?.code === "42703") {
+    const fallbackCircle = await supabase
+      .from("circles")
+      .select("owner_id")
+      .eq("id", circleId)
+      .maybeSingle();
+    circleOwnerId = fallbackCircle.data?.owner_id ?? null;
+  } else if (!primaryCircle.error && primaryCircle.data) {
+    circleOwnerId = primaryCircle.data.owner_id as string;
+    if (
+      primaryCircle.data.avatar_type === "custom" &&
+      isValidCircleAvatarPathForCircle(
+        normalizedCircleId,
+        primaryCircle.data.avatar_path,
+      )
+    ) {
+      activeAvatarPath = primaryCircle.data.avatar_path;
+    }
+  }
+
+  if (!circleOwnerId || circleOwnerId !== user.id) {
     redirect(`/circles/${circleId}?error=delete`);
   }
 
@@ -132,8 +165,47 @@ export async function deleteCircleAction(formData: FormData) {
   });
   if (error) redirect(`/circles/${circleId}?error=delete`);
 
+  // Clean up the circle's custom avatar object strictly AFTER DB deletion succeeds.
+  let avatarCleanupWarning = false;
+  if (activeAvatarPath) {
+    if (!isSupabaseAdminConfigured()) {
+      avatarCleanupWarning = true;
+      console.warn(
+        "Circle avatar cleanup skipped after deletion: admin client unavailable",
+        { stage: "delete_circle_avatar", code: "admin_unconfigured" },
+      );
+    } else {
+      try {
+        const admin = createAdminClient();
+        const { error: cleanupError } = await admin.storage
+          .from(CIRCLE_AVATARS_BUCKET)
+          .remove([activeAvatarPath]);
+        if (cleanupError) {
+          avatarCleanupWarning = true;
+          console.warn("Circle avatar cleanup failed after circle deletion", {
+            stage: "delete_circle_avatar",
+            code: "cleanup_failed",
+          });
+        }
+      } catch (cleanupException) {
+        avatarCleanupWarning = true;
+        console.warn("Circle avatar cleanup threw after circle deletion", {
+          stage: "delete_circle_avatar",
+          name:
+            cleanupException instanceof Error
+              ? cleanupException.name
+              : "UnknownError",
+        });
+      }
+    }
+  }
+
   revalidatePath("/dashboard");
-  redirect("/dashboard");
+  redirect(
+    avatarCleanupWarning
+      ? "/dashboard?notice=circle-deleted-cleanup-warning"
+      : "/dashboard",
+  );
 }
 
 export async function removeCircleMemberAction(formData: FormData) {

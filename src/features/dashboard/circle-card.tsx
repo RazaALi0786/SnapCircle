@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { ArrowUpRight, Images, Users } from "lucide-react";
-import type { DashboardCircle } from "@/features/dashboard/data";
+import { CircleAvatar } from "@/features/circles/circle-avatar";
+import type {
+  DashboardCircle,
+  ResolvedCircleAvatar,
+} from "@/features/dashboard/data";
 import {
   CircleCover,
   type CircleCoverStatus,
@@ -8,6 +12,7 @@ import {
 
 type CircleCardProps = {
   circle: DashboardCircle;
+  avatar?: ResolvedCircleAvatar;
   memberCount?: number;
   mediaCount?: number;
   coverStatus: CircleCoverStatus;
@@ -25,6 +30,7 @@ function formatDate(value: string) {
 
 export function CircleCard({
   circle,
+  avatar,
   memberCount,
   mediaCount,
   coverStatus,
@@ -69,17 +75,28 @@ export function CircleCard({
           )}
 
           <div className="mt-1 flex items-start justify-between gap-3">
-            <h3
-              className={`text-ink min-w-0 break-words ${
-                isFeatured
-                  ? "font-display text-[34px] leading-[1.0] sm:text-[42px]"
-                  : variant === "duo"
-                    ? "font-display text-[28px] leading-[1.06]"
-                    : "font-display text-[25px] leading-[1.08]"
-              }`}
-            >
-              {circle.name}
-            </h3>
+            <div className="flex min-w-0 items-center gap-2.5">
+              <CircleAvatar
+                name={circle.name}
+                avatarType={avatar?.avatarType}
+                avatarPresetId={avatar?.avatarPresetId}
+                customImageUrl={avatar?.customImageUrl}
+                tone={isOwned ? "owned" : "joined"}
+                size={isFeatured ? "md" : "sm"}
+                decorative
+              />
+              <h3
+                className={`text-ink min-w-0 break-words ${
+                  isFeatured
+                    ? "font-display text-[34px] leading-[1.0] sm:text-[42px]"
+                    : variant === "duo"
+                      ? "font-display text-[28px] leading-[1.06]"
+                      : "font-display text-[25px] leading-[1.08]"
+                }`}
+              >
+                {circle.name}
+              </h3>
+            </div>
             {!isFeatured && (
               <ArrowUpRight
                 aria-hidden="true"

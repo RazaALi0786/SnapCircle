@@ -1,4 +1,14 @@
 import type { createClient } from "@/lib/supabase/server";
+import {
+  isCircleAvatarPresetId,
+  type CircleAvatarPresetId,
+} from "@/features/circles/avatar-presets";
+import {
+  CIRCLE_AVATAR_SIGNED_URL_TTL_SECONDS,
+  CIRCLE_AVATARS_BUCKET,
+  isValidCircleAvatarPathForCircle,
+  type CircleAvatarType,
+} from "@/features/circles/avatar-schemas";
 
 type ServerSupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -12,6 +22,16 @@ export type DashboardCircle = {
   description: string | null;
   owner_id: string;
   created_at: string;
+  avatar_type?: string | null;
+  avatar_preset_id?: string | null;
+  /** Internal server-only path. Never pass to Client Components. */
+  avatar_path?: string | null;
+};
+
+export type ResolvedCircleAvatar = {
+  avatarType: CircleAvatarType;
+  avatarPresetId: CircleAvatarPresetId | null;
+  customImageUrl: string | null;
 };
 
 export type DashboardMediaCounts = {
@@ -102,26 +122,149 @@ async function runWithConcurrency<TInput, TOutput>(
 /**
  * Loads all circles accessible to the authenticated user under RLS.
  * Deliberately does not cap circle count so no circles are hidden.
+ * Gracefully falls back if circle avatar columns are not yet present.
  */
 export async function getDashboardCircles(
   supabase: ServerSupabaseClient,
 ): Promise<DashboardResult<DashboardCircle[]>> {
-  const { data, error } = await supabase
+  const primary = await supabase
     .from("circles")
-    .select("id, name, description, owner_id, created_at")
+    .select(
+      "id, name, description, owner_id, created_at, avatar_type, avatar_preset_id, avatar_path",
+    )
     .order("created_at", { ascending: false });
 
-  if (error) {
-    console.error("Failed to load dashboard circles", {
-      code: error.code,
-    });
-    return {
-      ok: false,
-      error: "Your circles could not be loaded. Refresh the page to try again.",
+  if (!primary.error) {
+    return { ok: true, data: (primary.data ?? []) as DashboardCircle[] };
+  }
+
+  if (primary.error.code === "42703") {
+    const fallback = await supabase
+      .from("circles")
+      .select("id, name, description, owner_id, created_at")
+      .order("created_at", { ascending: false });
+
+    if (fallback.error) {
+      console.error("Failed to load dashboard circles (fallback)", {
+        code: fallback.error.code,
+      });
+      return {
+        ok: false,
+        error: "Your circles could not be loaded. Refresh the page to try again.",
+      };
+    }
+
+    return { ok: true, data: (fallback.data ?? []) as DashboardCircle[] };
+  }
+
+  console.error("Failed to load dashboard circles", {
+    code: primary.error.code,
+  });
+  return {
+    ok: false,
+    error: "Your circles could not be loaded. Refresh the page to try again.",
+  };
+}
+
+/**
+ * Resolves circle avatars for all accessible circles using a single batched
+ * authenticated `createSignedUrls` call for custom avatars.
+ *
+ * Security: never exposes raw Storage paths and never logs paths or signed URLs.
+ * If signing fails for any circle, `customImageUrl` is null so the UI falls back
+ * cleanly without breaking cards or sidebar entries.
+ */
+export async function getDashboardCircleAvatars(
+  supabase: ServerSupabaseClient,
+  circles: readonly DashboardCircle[],
+): Promise<Record<string, ResolvedCircleAvatar>> {
+  const resolved: Record<string, ResolvedCircleAvatar> = {};
+  const customPathsByCircle = new Map<string, string>();
+  const uniquePaths = new Set<string>();
+
+  for (const circle of circles) {
+    const rawType = circle.avatar_type;
+    if (
+      rawType === "preset" &&
+      circle.avatar_preset_id &&
+      isCircleAvatarPresetId(circle.avatar_preset_id)
+    ) {
+      resolved[circle.id] = {
+        avatarType: "preset",
+        avatarPresetId: circle.avatar_preset_id,
+        customImageUrl: null,
+      };
+      continue;
+    }
+
+    if (
+      rawType === "custom" &&
+      isValidCircleAvatarPathForCircle(circle.id, circle.avatar_path)
+    ) {
+      customPathsByCircle.set(circle.id, circle.avatar_path);
+      uniquePaths.add(circle.avatar_path);
+      resolved[circle.id] = {
+        avatarType: "custom",
+        avatarPresetId: null,
+        customImageUrl: null,
+      };
+      continue;
+    }
+
+    resolved[circle.id] = {
+      avatarType: "none",
+      avatarPresetId: null,
+      customImageUrl: null,
     };
   }
 
-  return { ok: true, data: (data ?? []) as DashboardCircle[] };
+  const pathsToSign = [...uniquePaths];
+  if (pathsToSign.length === 0) {
+    return resolved;
+  }
+
+  const { data: signedData, error: signError } = await supabase.storage
+    .from(CIRCLE_AVATARS_BUCKET)
+    .createSignedUrls(pathsToSign, CIRCLE_AVATAR_SIGNED_URL_TTL_SECONDS);
+
+  if (signError) {
+    console.warn("Failed to sign dashboard circle avatar URLs", {
+      pathCount: pathsToSign.length,
+      error: signError.message,
+    });
+    return resolved;
+  }
+
+  const signedByPath = new Map<string, string>();
+  let failedCount = 0;
+  for (const entry of signedData ?? []) {
+    if (entry.path && entry.signedUrl && !entry.error) {
+      signedByPath.set(entry.path, entry.signedUrl);
+    } else {
+      failedCount += 1;
+    }
+  }
+
+  if (failedCount > 0) {
+    console.warn("Partial failure signing dashboard circle avatar URLs", {
+      requestedCount: pathsToSign.length,
+      signedCount: signedByPath.size,
+      failedCount,
+    });
+  }
+
+  for (const [circleId, path] of customPathsByCircle.entries()) {
+    const signedUrl = signedByPath.get(path);
+    if (signedUrl) {
+      resolved[circleId] = {
+        avatarType: "custom",
+        avatarPresetId: null,
+        customImageUrl: signedUrl,
+      };
+    }
+  }
+
+  return resolved;
 }
 
 /**
@@ -280,14 +423,31 @@ export async function getDashboardCoverPreviews(
     targetIds,
     PER_CIRCLE_QUERY_CONCURRENCY,
     async (circleId) => {
-      const { data: imageRows, error: imageError } = await supabase
+      let { data: imageRows, error: imageError } = await supabase
         .from("media")
         .select("storage_path")
         .eq("circle_id", circleId)
         .eq("upload_status", "completed")
         .eq("media_type", "image")
+        .order("display_order", { ascending: true, nullsFirst: false })
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(MAX_COVER_IMAGES_PER_CIRCLE);
+
+      // Graceful fallback if display_order column is unavailable.
+      if (imageError?.code === "42703") {
+        const fallbackImages = await supabase
+          .from("media")
+          .select("storage_path")
+          .eq("circle_id", circleId)
+          .eq("upload_status", "completed")
+          .eq("media_type", "image")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(MAX_COVER_IMAGES_PER_CIRCLE);
+        imageRows = fallbackImages.data;
+        imageError = fallbackImages.error;
+      }
 
       if (imageError) {
         console.error("Failed to load circle image previews", {
@@ -471,6 +631,349 @@ export async function getDashboardCoverPreviews(
         signingError !== null,
       signingError,
     },
+  };
+}
+
+export type DashboardCircleSummariesBundle = {
+  memberCountsResult: DashboardResult<Record<string, number>>;
+  mediaCountsResult: DashboardResult<DashboardMediaCounts>;
+  coverPreviewsResult: DashboardResult<DashboardCoverPreviews>;
+  /** True when the batched RPC was unavailable and per-circle fallback ran. */
+  usedFallback: boolean;
+};
+
+type DashboardCircleSummaryRow = {
+  circle_id: string;
+  member_count: number | string;
+  completed_media_count: number | string;
+  preview_media_ids: string[] | null;
+  has_video: boolean | null;
+};
+
+function isMissingRpcError(code?: string): boolean {
+  return code === "PGRST202" || code === "42883";
+}
+
+function buildHeroPlateUrls(
+  targetIds: readonly string[],
+  previewsByCircle: Record<string, string[]>,
+): string[] {
+  const heroPlateUrls: string[] = [];
+  for (let slot = 0; slot < MAX_COVER_IMAGES_PER_CIRCLE; slot += 1) {
+    for (const circleId of targetIds) {
+      if (heroPlateUrls.length >= MAX_HERO_PLATES) break;
+      const url = previewsByCircle[circleId]?.[slot];
+      if (url && !heroPlateUrls.includes(url)) {
+        heroPlateUrls.push(url);
+      }
+    }
+    if (heroPlateUrls.length >= MAX_HERO_PLATES) break;
+  }
+  return heroPlateUrls;
+}
+
+/**
+ * Loads member counts, exact completed media counts, cover preview paths, and
+ * video-only indicators for all requested circles in a single batched
+ * SECURITY INVOKER RPC (`get_dashboard_circle_summaries`).
+ *
+ * - Keeps the 24-circle cap strictly for Storage URL signing (to bound signed
+ *   URL batch size); member counts, completed media counts, video-only status,
+ *   and empty status remain exact for every circle returned by the RPC.
+ * - Circles beyond 24 that have image previews needing signing are reported
+ *   explicitly in `omittedCircleIds` so they are never shown as empty.
+ * - Automatically falls back to the legacy per-circle helpers if the migration
+ *   has not yet been applied (`PGRST202` / `42883`).
+ * - Security: never sends raw storage paths to Client Components and never logs
+ *   storage paths, signed URLs, or tokens.
+ */
+export async function getDashboardCircleSummaries(
+  supabase: ServerSupabaseClient,
+  circleIds: readonly string[],
+): Promise<DashboardCircleSummariesBundle> {
+  const dedupedIds = uniqueIds(circleIds);
+  if (dedupedIds.length === 0) {
+    return {
+      memberCountsResult: { ok: true, data: {} },
+      mediaCountsResult: {
+        ok: true,
+        data: {
+          countsByCircle: {},
+          omittedCircleIds: [],
+          failedCircleIds: [],
+          partial: false,
+        },
+      },
+      coverPreviewsResult: {
+        ok: true,
+        data: {
+          previewsByCircle: {},
+          videoOnlyCircleIds: [],
+          omittedCircleIds: [],
+          failedCircleIds: [],
+          signingFailedCircleIds: [],
+          heroPlateUrls: [],
+          partial: false,
+          signingError: null,
+        },
+      },
+      usedFallback: false,
+    };
+  }
+
+  const { data, error } = await supabase.rpc("get_dashboard_circle_summaries", {
+    p_circle_ids: dedupedIds,
+  });
+
+  if (error) {
+    if (isMissingRpcError(error.code)) {
+      const [memberCountsResult, mediaCountsResult, coverPreviewsResult] =
+        await Promise.all([
+          getDashboardMemberCounts(supabase, dedupedIds),
+          getDashboardMediaCounts(supabase, dedupedIds),
+          getDashboardCoverPreviews(supabase, dedupedIds),
+        ]);
+      return {
+        memberCountsResult,
+        mediaCountsResult,
+        coverPreviewsResult,
+        usedFallback: true,
+      };
+    }
+
+    console.error("Failed to load batched dashboard circle summaries", {
+      circleCount: dedupedIds.length,
+      code: error.code,
+    });
+    return {
+      memberCountsResult: {
+        ok: false,
+        error: "Member counts are temporarily unavailable.",
+      },
+      mediaCountsResult: {
+        ok: false,
+        error: "Memory counts are temporarily unavailable.",
+      },
+      coverPreviewsResult: {
+        ok: false,
+        error: "Circle cover previews could not be loaded right now.",
+      },
+      usedFallback: false,
+    };
+  }
+
+  const rows = (data ?? []) as DashboardCircleSummaryRow[];
+  const rowsByCircle = new Map<string, DashboardCircleSummaryRow>();
+  for (const row of rows) {
+    rowsByCircle.set(row.circle_id, row);
+  }
+
+  const memberCounts: Record<string, number> = {};
+  const mediaCounts: Record<string, number> = {};
+  const missingMediaCircleIds: string[] = [];
+  const missingPreviewCircleIds: string[] = [];
+  const omittedPreviewCircleIds: string[] = [];
+  const videoOnlyCircleIds: string[] = [];
+  const previewIdsByCircle = new Map<string, string[]>();
+  const uniquePreviewIds = new Set<string>();
+  const signTargetIds: string[] = [];
+
+  for (let index = 0; index < dedupedIds.length; index += 1) {
+    const circleId = dedupedIds[index];
+    const row = rowsByCircle.get(circleId);
+    if (!row) {
+      missingMediaCircleIds.push(circleId);
+      missingPreviewCircleIds.push(circleId);
+      continue;
+    }
+
+    memberCounts[circleId] = Number(row.member_count);
+    mediaCounts[circleId] = Number(row.completed_media_count);
+
+    const mediaIds = Array.isArray(row.preview_media_ids)
+      ? row.preview_media_ids.filter(
+          (value): value is string =>
+            typeof value === "string" && value.length > 0,
+        )
+      : [];
+
+    if (mediaIds.length > 0) {
+      if (signTargetIds.length < MAX_PER_CIRCLE_PREVIEW_CIRCLES) {
+        signTargetIds.push(circleId);
+        const boundedIds = mediaIds.slice(0, MAX_COVER_IMAGES_PER_CIRCLE);
+        previewIdsByCircle.set(circleId, boundedIds);
+        for (const id of boundedIds) {
+          uniquePreviewIds.add(id);
+        }
+      } else {
+        // Circle has real images beyond the signing cap; report as omitted (never empty).
+        omittedPreviewCircleIds.push(circleId);
+      }
+    } else if (Boolean(row.has_video)) {
+      videoOnlyCircleIds.push(circleId);
+    }
+  }
+
+  // Resolve preview media IDs to storage paths strictly on the server in one batched query.
+  const previewPathsByCircle = new Map<string, string[]>();
+  const uniquePathsToSign = new Set<string>();
+  const failedPreviewCircleIds = [...missingPreviewCircleIds];
+  let signingError: string | null = null;
+
+  const previewIdList = [...uniquePreviewIds];
+  if (previewIdList.length > 0) {
+    const { data: mediaRows, error: mediaLookupError } = await supabase
+      .from("media")
+      .select("id, storage_path")
+      .in("id", previewIdList);
+
+    if (mediaLookupError) {
+      console.error("Failed to resolve dashboard preview media paths", {
+        circleCount: previewIdsByCircle.size,
+        idCount: previewIdList.length,
+        code: mediaLookupError.code,
+      });
+      signingError = "Some cover previews could not be loaded right now.";
+      failedPreviewCircleIds.push(...previewIdsByCircle.keys());
+    } else {
+      const pathByMediaId = new Map<string, string>();
+      for (const row of (mediaRows ?? []) as {
+        id: string;
+        storage_path: string;
+      }[]) {
+        if (row.id && row.storage_path) {
+          pathByMediaId.set(row.id, row.storage_path);
+        }
+      }
+
+      for (const [circleId, mediaIds] of previewIdsByCircle.entries()) {
+        const resolvedPaths: string[] = [];
+        let missingPath = false;
+        for (const id of mediaIds) {
+          const storagePath = pathByMediaId.get(id);
+          if (storagePath) {
+            resolvedPaths.push(storagePath);
+            uniquePathsToSign.add(storagePath);
+          } else {
+            missingPath = true;
+          }
+        }
+        if (missingPath) {
+          failedPreviewCircleIds.push(circleId);
+          if (signingError === null) {
+            signingError = "Some cover previews could not be loaded right now.";
+          }
+        }
+        if (resolvedPaths.length > 0) {
+          previewPathsByCircle.set(circleId, resolvedPaths);
+        }
+      }
+    }
+  }
+
+  const pathsToSign = [...uniquePathsToSign];
+  const previewsByCircle: Record<string, string[]> = {};
+  const signingFailedCircleIds: string[] = [];
+
+  if (pathsToSign.length > 0) {
+    const { data: signedData, error: signError } = await supabase.storage
+      .from("circle-media")
+      .createSignedUrls(pathsToSign, DASHBOARD_SIGNED_URL_TTL_SECONDS);
+
+    if (signError) {
+      console.error("Failed to sign dashboard preview URLs", {
+        circleCount: previewPathsByCircle.size,
+        pathCount: pathsToSign.length,
+        error: signError.message,
+      });
+      signingError = "Some cover previews could not be loaded right now.";
+      signingFailedCircleIds.push(...previewPathsByCircle.keys());
+    } else {
+      const signedMap = new Map<string, string>();
+      let failedEntryCount = 0;
+
+      for (const entry of signedData ?? []) {
+        if (entry.path && entry.signedUrl && !entry.error) {
+          signedMap.set(entry.path, entry.signedUrl);
+        } else {
+          failedEntryCount += 1;
+        }
+      }
+
+      if (failedEntryCount > 0) {
+        console.error("Partial failure signing dashboard preview URLs", {
+          circleCount: previewPathsByCircle.size,
+          requestedCount: pathsToSign.length,
+          signedCount: signedMap.size,
+          failedCount: failedEntryCount,
+        });
+        signingError = "Some cover previews could not be loaded right now.";
+      }
+
+      for (const [circleId, paths] of previewPathsByCircle.entries()) {
+        const urls: string[] = [];
+        let hadCircleSignFailure = false;
+
+        for (const path of paths) {
+          const signedUrl = signedMap.get(path);
+          if (signedUrl) {
+            urls.push(signedUrl);
+          } else {
+            hadCircleSignFailure = true;
+          }
+        }
+
+        if (hadCircleSignFailure) {
+          signingFailedCircleIds.push(circleId);
+        }
+        if (urls.length > 0) {
+          previewsByCircle[circleId] = urls;
+        }
+      }
+
+      if (signingFailedCircleIds.length > 0 && signingError === null) {
+        signingError = "Some cover previews could not be loaded right now.";
+      }
+    }
+  }
+
+  const heroPlateUrls = buildHeroPlateUrls(signTargetIds, previewsByCircle);
+
+  return {
+    memberCountsResult:
+      Object.keys(memberCounts).length === 0 && missingMediaCircleIds.length > 0
+        ? { ok: false, error: "Member counts are temporarily unavailable." }
+        : { ok: true, data: memberCounts },
+    mediaCountsResult:
+      Object.keys(mediaCounts).length === 0 && missingMediaCircleIds.length > 0
+        ? { ok: false, error: "Memory counts are temporarily unavailable." }
+        : {
+            ok: true,
+            data: {
+              countsByCircle: mediaCounts,
+              omittedCircleIds: [],
+              failedCircleIds: missingMediaCircleIds,
+              partial: missingMediaCircleIds.length > 0,
+            },
+          },
+    coverPreviewsResult: {
+      ok: true,
+      data: {
+        previewsByCircle,
+        videoOnlyCircleIds,
+        omittedCircleIds: omittedPreviewCircleIds,
+        failedCircleIds: failedPreviewCircleIds,
+        signingFailedCircleIds,
+        heroPlateUrls,
+        partial:
+          omittedPreviewCircleIds.length > 0 ||
+          failedPreviewCircleIds.length > 0 ||
+          signingFailedCircleIds.length > 0 ||
+          signingError !== null,
+        signingError,
+      },
+    },
+    usedFallback: false,
   };
 }
 

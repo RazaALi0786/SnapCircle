@@ -6,6 +6,7 @@ import type {
   DashboardCoverPreviews,
   DashboardMediaCounts,
   DashboardResult,
+  ResolvedCircleAvatar,
 } from "@/features/dashboard/data";
 import { CircleCard } from "@/features/dashboard/circle-card";
 import type { CircleCoverStatus } from "@/features/dashboard/circle-cover";
@@ -14,6 +15,7 @@ type CirclesSectionProps = {
   circles: DashboardCircle[];
   currentUserId: string;
   circlesError: string | null;
+  circleAvatarsById: Record<string, ResolvedCircleAvatar>;
   memberCountsResult: DashboardResult<Record<string, number>> | null;
   mediaCountsResult: DashboardResult<DashboardMediaCounts> | null;
   coverPreviewsResult: DashboardResult<DashboardCoverPreviews> | null;
@@ -67,6 +69,7 @@ export function CirclesSection({
   circles,
   currentUserId,
   circlesError,
+  circleAvatarsById,
   memberCountsResult,
   mediaCountsResult,
   coverPreviewsResult,
@@ -170,9 +173,19 @@ export function CirclesSection({
   }
   if (mediaCountsResult && !mediaCountsResult.ok) {
     notices.push(mediaCountsResult.error);
-  } else if (mediaCountsResult?.ok && mediaCountsResult.data.omittedCircleIds.length > 0) {
+  } else if (
+    mediaCountsResult?.ok &&
+    mediaCountsResult.data.omittedCircleIds.length > 0
+  ) {
     notices.push(
       "Showing cover previews and memory counts for your 24 most recent circles.",
+    );
+  } else if (
+    coverPreviewsResult?.ok &&
+    coverPreviewsResult.data.omittedCircleIds.length > 0
+  ) {
+    notices.push(
+      "Showing cover previews for your 24 most recent circles with photos. Memory counts reflect all circles.",
     );
   }
   if (coverPreviewsResult && !coverPreviewsResult.ok) {
@@ -235,13 +248,14 @@ export function CirclesSection({
               >
                 <CircleCard
                   circle={circle}
+                  avatar={circleAvatarsById[circle.id]}
                   memberCount={memberCount}
                   mediaCount={mediaCount}
                   coverStatus={coverStatus}
                   variant={variant}
                   isOwned={isOwnedGroup}
                   toneIndex={index}
-                  priority={prioritizeFirst && index < 2}
+                  priority={prioritizeFirst && index === 0}
                 />
               </li>
             );

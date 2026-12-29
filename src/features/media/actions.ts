@@ -12,6 +12,12 @@ import {
   type MediaReservationResult,
   type OriginalDownloadUrlResult,
 } from "@/features/media/schemas";
+import {
+  galleryPageRequestSchema,
+  loadCircleGalleryPage,
+  type LoadGalleryPageResult,
+} from "@/features/media/gallery-data";
+import { circleIdSchema } from "@/features/circles/schemas";
 
 type ReservationRow = {
   media_id: string;
@@ -644,6 +650,138 @@ export async function saveMediaOrderAction(
     return {
       success: false,
       error: "Could not save the gallery order. Your arrangement was kept—please retry.",
+    };
+  }
+}
+
+export type CircleMediaUsageResult =
+  | {
+      ok: true;
+      circleUsedBytes: number;
+      projectUsedBytes: number;
+      projectLimitBytes: number;
+      completedMediaCount: number;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
+/**
+ * Loads circle storage quota on demand (called only when the upload drawer is
+ * opened) so `get_circle_media_usage`'s global advisory lock and expired-upload
+ * reconciliation do not run on every gallery page view.
+ */
+export async function getCircleMediaUsageAction(
+  circleIdInput: unknown,
+): Promise<CircleMediaUsageResult> {
+  const parsedCircleId = circleIdSchema.safeParse(circleIdInput);
+  if (!parsedCircleId.success) {
+    return { ok: false, error: "Invalid circle." };
+  }
+
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return { ok: false, error: "Sign in to upload to this circle." };
+    }
+
+    const { data, error } = await supabase.rpc("get_circle_media_usage", {
+      p_circle_id: parsedCircleId.data,
+    });
+    const row = data?.[0] as
+      | {
+          circle_used_bytes: number | string;
+          project_used_bytes: number | string;
+          project_limit_bytes: number | string;
+          completed_media_count: number | string;
+        }
+      | undefined;
+
+    if (error || !row) {
+      console.error("Failed to load circle media usage", {
+        circleId: parsedCircleId.data,
+        code: error?.code,
+      });
+      return {
+        ok: false,
+        error:
+          error?.code === "42501"
+            ? "You no longer have access to this circle."
+            : "Upload storage is unavailable. Please retry.",
+      };
+    }
+
+    return {
+      ok: true,
+      circleUsedBytes: Number(row.circle_used_bytes),
+      projectUsedBytes: Number(row.project_used_bytes),
+      projectLimitBytes: Number(row.project_limit_bytes),
+      completedMediaCount: Number(row.completed_media_count),
+    };
+  } catch (error) {
+    console.error("Unexpected error loading circle media usage", {
+      circleId: parsedCircleId.data,
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
+    return {
+      ok: false,
+      error: "Upload storage is unavailable. Please retry.",
+    };
+  }
+}
+
+/**
+ * Fetches one keyset-paginated slice of completed circle media without
+ * refetching or re-signing already loaded pages.
+ */
+export async function loadCircleGalleryPageAction(
+  input: unknown,
+): Promise<LoadGalleryPageResult> {
+  const parsed = galleryPageRequestSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Invalid gallery page request." };
+  }
+
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return { ok: false, error: "Sign in to view this gallery." };
+    }
+
+    // Verify circle access before querying media metadata or signing URLs.
+    const { data: circle, error: circleError } = await supabase
+      .from("circles")
+      .select("id")
+      .eq("id", parsed.data.circleId)
+      .maybeSingle();
+    if (circleError || !circle) {
+      return {
+        ok: false,
+        error: "You no longer have access to this circle.",
+      };
+    }
+
+    return await loadCircleGalleryPage(supabase, {
+      circleId: parsed.data.circleId,
+      sortMode: parsed.data.sortMode,
+      cursor: parsed.data.cursor,
+      currentUser: { id: user.id, email: user.email },
+    });
+  } catch (error) {
+    console.error("Unexpected error loading circle gallery page", {
+      circleId: parsed.data.circleId,
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
+    return {
+      ok: false,
+      error: "More memories could not be loaded right now. Please retry.",
     };
   }
 }

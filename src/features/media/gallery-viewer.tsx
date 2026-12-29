@@ -29,8 +29,13 @@ import { Button } from "@/components/ui/button";
 import {
   deleteMediaAction,
   getOriginalDownloadUrlAction,
+  loadCircleGalleryPageAction,
   saveMediaOrderAction,
 } from "@/features/media/actions";
+import type {
+  GalleryCursor,
+  GallerySortMode,
+} from "@/features/media/gallery-data";
 import { GalleryImage } from "@/features/media/gallery-image";
 import {
   buildMasonryColumns,
@@ -51,12 +56,17 @@ export type GalleryViewerItem = {
   signedUrl: string | null;
 };
 
-type SortMode = "recent" | "custom";
+type SortMode = GallerySortMode;
+
+const FILMSTRIP_RADIUS = 8;
 
 type GalleryViewerProps = {
   circleId: string;
   items: GalleryViewerItem[];
-  countLabel: string;
+  totalCompletedCount?: number;
+  initialSortMode: GallerySortMode;
+  initialHasMore: boolean;
+  initialNextCursor: GalleryCursor | null;
   signedUrlsError: string | null;
   canDelete?: boolean;
   canReorder?: boolean;
@@ -139,7 +149,10 @@ function reorderIds(ids: string[], fromIndex: number, toIndex: number) {
 export function GalleryViewer({
   circleId,
   items,
-  countLabel,
+  totalCompletedCount,
+  initialSortMode,
+  initialHasMore,
+  initialNextCursor,
   signedUrlsError,
   canDelete = false,
   canReorder = false,
@@ -147,9 +160,95 @@ export function GalleryViewer({
   orderingAvailable = true,
 }: GalleryViewerProps) {
   const router = useRouter();
-  const [sortMode, setSortMode] = useState<SortMode>(
-    hasCustomOrder ? "custom" : "recent",
+  const [prevInitialItems, setPrevInitialItems] = useState(items);
+  const [loadedItems, setLoadedItems] = useState<GalleryViewerItem[]>(items);
+  const [loadedSortMode, setLoadedSortMode] =
+    useState<SortMode>(initialSortMode);
+  const [hasMore, setHasMore] = useState(initialHasMore);
+  const [nextCursor, setNextCursor] = useState<GalleryCursor | null>(
+    initialNextCursor,
   );
+  const [hasCustomOrderState, setHasCustomOrderState] =
+    useState(hasCustomOrder);
+  const [extraSignedUrlsError, setExtraSignedUrlsError] = useState<
+    string | null
+  >(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  const [isSwitchingSort, setIsSwitchingSort] = useState(false);
+  const [sortMode, setSortMode] = useState<SortMode>(initialSortMode);
+  const [pendingSavedOrderIds, setPendingSavedOrderIds] = useState<
+    string[] | null
+  >(null);
+
+  // Sync cleanly when the server sends a refreshed first page (e.g. upload/delete/reorder),
+  // while protecting a just-saved custom order from being momentarily overwritten by stale props.
+  if (items !== prevInitialItems) {
+    setPrevInitialItems(items);
+    setExtraSignedUrlsError(null);
+    setLoadMoreError(null);
+
+    if (pendingSavedOrderIds !== null) {
+      const incomingIds = items.map((item) => item.id);
+      const sameItemSet =
+        incomingIds.length === pendingSavedOrderIds.length &&
+        incomingIds.every((id) => pendingSavedOrderIds.includes(id));
+
+      if (!sameItemSet) {
+        // Real membership change (upload/delete) — accept fresh server data normally.
+        setPendingSavedOrderIds(null);
+        setLoadedItems(items);
+        setLoadedSortMode(initialSortMode);
+        setHasMore(initialHasMore);
+        setNextCursor(initialNextCursor);
+        setHasCustomOrderState(hasCustomOrder);
+        setSortMode(initialSortMode);
+      } else {
+        const positionById = new Map(
+          pendingSavedOrderIds.map((id, idx) => [id, idx]),
+        );
+        const serverMatchesSavedOrder = items.every(
+          (item) => item.display_order === positionById.get(item.id),
+        );
+
+        if (serverMatchesSavedOrder) {
+          setPendingSavedOrderIds(null);
+          setLoadedItems(items);
+          setLoadedSortMode("custom");
+          setHasMore(initialHasMore);
+          setNextCursor(initialNextCursor);
+          setHasCustomOrderState(true);
+          setSortMode("custom");
+        } else {
+          // Stale snapshot arrived after save — preserve newly persisted custom order
+          // while still picking up any refreshed URLs/metadata.
+          const reconciledItems = items
+            .map((item) => ({
+              ...item,
+              display_order: positionById.get(item.id) ?? item.display_order,
+            }))
+            .sort(
+              (a, b) =>
+                (positionById.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
+                (positionById.get(b.id) ?? Number.MAX_SAFE_INTEGER),
+            );
+          setLoadedItems(reconciledItems);
+          setLoadedSortMode("custom");
+          setHasMore(initialHasMore);
+          setNextCursor(initialNextCursor);
+          setHasCustomOrderState(true);
+          setSortMode("custom");
+        }
+      }
+    } else {
+      setLoadedItems(items);
+      setLoadedSortMode(initialSortMode);
+      setHasMore(initialHasMore);
+      setNextCursor(initialNextCursor);
+      setHasCustomOrderState(hasCustomOrder);
+      setSortMode(initialSortMode);
+    }
+  }
   const [isArranging, setIsArranging] = useState(false);
   const [draftOrderIds, setDraftOrderIds] = useState<string[]>([]);
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -209,7 +308,7 @@ export function GalleryViewer({
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [items.length]);
+  }, [loadedItems.length]);
 
   const recordNaturalAspectRatio = useCallback(
     (id: string, naturalWidth: number, naturalHeight: number) => {
@@ -230,12 +329,15 @@ export function GalleryViewer({
   );
 
   const itemsById = useMemo(
-    () => new Map(items.map((item) => [item.id, item])),
-    [items],
+    () => new Map(loadedItems.map((item) => [item.id, item])),
+    [loadedItems],
   );
 
-  const recentItems = useMemo(() => sortRecent(items), [items]);
-  const savedCustomItems = useMemo(() => sortCustom(items), [items]);
+  const recentItems = useMemo(() => sortRecent(loadedItems), [loadedItems]);
+  const savedCustomItems = useMemo(
+    () => sortCustom(loadedItems),
+    [loadedItems],
+  );
   const savedCustomIds = useMemo(
     () => savedCustomItems.map((item) => item.id),
     [savedCustomItems],
@@ -315,8 +417,105 @@ export function GalleryViewer({
   const hasPrev = activeIndex !== null && activeIndex > 0;
   const hasNext = activeIndex !== null && activeIndex < visibleItems.length - 1;
 
+  const filmstripStart =
+    activeIndex !== null ? Math.max(0, activeIndex - FILMSTRIP_RADIUS) : 0;
+  const filmstripEnd =
+    activeIndex !== null
+      ? Math.min(visibleItems.length, activeIndex + FILMSTRIP_RADIUS + 1)
+      : 0;
+  const filmstripItems =
+    activeIndex !== null ? visibleItems.slice(filmstripStart, filmstripEnd) : [];
+  const hiddenBeforeCount = filmstripStart;
+  const hiddenAfterCount = Math.max(0, visibleItems.length - filmstripEnd);
+
+  const effectiveSignedUrlsError = signedUrlsError ?? extraSignedUrlsError;
+  const countLabel = hasMore
+    ? typeof totalCompletedCount === "number" &&
+      totalCompletedCount > visibleItems.length
+      ? `Showing ${visibleItems.length} of ${totalCompletedCount} memories`
+      : `Showing ${visibleItems.length} memories · more available`
+    : `${visibleItems.length} ${visibleItems.length === 1 ? "memory" : "memories"}`;
+
+  async function handleChangeSortMode(targetMode: SortMode) {
+    if (isArranging || isSwitchingSort || isLoadingMore || targetMode === sortMode) {
+      return;
+    }
+    setLoadMoreError(null);
+
+    // When every item is already loaded in memory, toggle instantaneously.
+    if (!hasMore || loadedSortMode === targetMode) {
+      setSortMode(targetMode);
+      return;
+    }
+
+    setIsSwitchingSort(true);
+    try {
+      const result = await loadCircleGalleryPageAction({
+        circleId,
+        sortMode: targetMode,
+        cursor: null,
+      });
+      if (!result.ok) {
+        setLoadMoreError(result.error);
+        return;
+      }
+      setLoadedItems(result.items);
+      setLoadedSortMode(targetMode);
+      setSortMode(targetMode);
+      setHasMore(result.hasMore);
+      setNextCursor(result.nextCursor);
+      setExtraSignedUrlsError(result.signedUrlsError);
+      setLightbox(null);
+    } catch {
+      setLoadMoreError("Could not change gallery ordering. Please retry.");
+    } finally {
+      setIsSwitchingSort(false);
+    }
+  }
+
+  async function handleLoadMore() {
+    if (!hasMore || !nextCursor || isLoadingMore || isSwitchingSort || isArranging) {
+      return;
+    }
+    setIsLoadingMore(true);
+    setLoadMoreError(null);
+
+    try {
+      const result = await loadCircleGalleryPageAction({
+        circleId,
+        sortMode: loadedSortMode,
+        cursor: nextCursor,
+      });
+      if (!result.ok) {
+        setLoadMoreError(result.error);
+        return;
+      }
+
+      setLoadedItems((current) => {
+        const seen = new Set(current.map((item) => item.id));
+        const appended = result.items.filter((item) => !seen.has(item.id));
+        return appended.length > 0 ? [...current, ...appended] : current;
+      });
+      setHasMore(result.hasMore);
+      setNextCursor(result.nextCursor);
+      if (result.signedUrlsError) {
+        setExtraSignedUrlsError(result.signedUrlsError);
+      }
+      if (result.hasCustomOrder) {
+        setHasCustomOrderState(true);
+      }
+    } catch {
+      setLoadMoreError(
+        "More memories could not be loaded right now. Please retry.",
+      );
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }
+
   function enterArrangeMode() {
-    const seedIds = (hasCustomOrder ? savedCustomItems : recentItems).map(
+    if (hasMore) return;
+    const seedIds = (hasCustomOrderState ? savedCustomItems : recentItems).map(
       (item) => item.id,
     );
     setDraftOrderIds(seedIds);
@@ -337,7 +536,7 @@ export function GalleryViewer({
     setDragOverId(null);
     setOrderError(null);
     setOrderAnnouncement("Reordering cancelled.");
-    if (!hasCustomOrder) {
+    if (!hasCustomOrderState) {
       setSortMode("recent");
     }
   }
@@ -424,12 +623,35 @@ export function GalleryViewer({
         return;
       }
 
-      setIsArranging(false);
+      // Immediately apply the confirmed persisted order in the same render batch
+      // so the gallery never flashes back to the stale server order.
+      const positionById = new Map(mediaIds.map((id, idx) => [id, idx]));
+      const nextLoadedItems = loadedItems
+        .map((entry) => {
+          const savedPosition = positionById.get(entry.id);
+          return savedPosition !== undefined
+            ? { ...entry, display_order: savedPosition }
+            : entry;
+        })
+        .sort((a, b) => {
+          const aPos = positionById.get(a.id);
+          const bPos = positionById.get(b.id);
+          if (aPos !== undefined && bPos !== undefined) return aPos - bPos;
+          if (aPos !== undefined) return -1;
+          if (bPos !== undefined) return 1;
+          return 0;
+        });
+
+      setPendingSavedOrderIds(mediaIds);
+      setLoadedItems(nextLoadedItems);
+      setHasCustomOrderState(true);
+      setLoadedSortMode("custom");
+      setSortMode("custom");
+      setDraftOrderIds([]);
       setDraggedId(null);
       setDragOverId(null);
-      setSortMode("custom");
+      setIsArranging(false);
       setStatusMessage("Custom gallery order saved.");
-      router.refresh();
     } catch {
       setOrderError(
         "Could not save the gallery order. Your arrangement was kept—please retry.",
@@ -695,7 +917,7 @@ export function GalleryViewer({
 
   const showModeToggle =
     visibleItems.length > 1 &&
-    (hasCustomOrder || (canReorder && orderingAvailable));
+    (hasCustomOrderState || (canReorder && orderingAvailable));
 
   const transitionClass =
     lightbox?.direction === "next"
@@ -727,8 +949,9 @@ export function GalleryViewer({
               <button
                 type="button"
                 aria-pressed={sortMode === "recent"}
-                onClick={() => setSortMode("recent")}
-                className={`cursor-pointer rounded-full px-3 py-1 font-medium transition-colors ${
+                disabled={isSwitchingSort || isLoadingMore}
+                onClick={() => void handleChangeSortMode("recent")}
+                className={`cursor-pointer rounded-full px-3 py-1 font-medium transition-colors disabled:opacity-55 ${
                   sortMode === "recent"
                     ? "bg-[#fffefa] text-ink shadow-xs"
                     : "text-soft-ink hover:text-ink"
@@ -739,8 +962,9 @@ export function GalleryViewer({
               <button
                 type="button"
                 aria-pressed={sortMode === "custom"}
-                onClick={() => setSortMode("custom")}
-                className={`cursor-pointer rounded-full px-3 py-1 font-medium transition-colors ${
+                disabled={isSwitchingSort || isLoadingMore}
+                onClick={() => void handleChangeSortMode("custom")}
+                className={`cursor-pointer rounded-full px-3 py-1 font-medium transition-colors disabled:opacity-55 ${
                   sortMode === "custom"
                     ? "bg-[#fffefa] text-ink shadow-xs"
                     : "text-soft-ink hover:text-ink"
@@ -753,17 +977,23 @@ export function GalleryViewer({
 
           {canReorder &&
             orderingAvailable &&
-            items.length > 1 &&
+            visibleItems.length > 1 &&
             !isArranging && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={hasMore || isLoadingMore || isSwitchingSort}
+                title={
+                  hasMore
+                    ? "Load all memories before reordering"
+                    : undefined
+                }
                 onClick={enterArrangeMode}
                 className="border-line/90 bg-[#fffefa]/80 hover:bg-[#fffefa] h-8 rounded-full px-3.5 text-xs"
               >
                 <GripVertical aria-hidden="true" className="size-3.5" />
-                Reorder
+                {hasMore ? "Load all to reorder" : "Reorder"}
               </Button>
             )}
 
@@ -838,12 +1068,12 @@ export function GalleryViewer({
         </p>
       )}
 
-      {signedUrlsError && (
+      {effectiveSignedUrlsError && (
         <p
           className="border-destructive/20 bg-destructive/5 text-destructive mb-4 rounded-lg border px-3.5 py-2.5 text-xs"
           role="alert"
         >
-          {signedUrlsError}
+          {effectiveSignedUrlsError}
         </p>
       )}
 
@@ -981,7 +1211,7 @@ export function GalleryViewer({
                               alt={item.original_filename}
                               width={item.width}
                               height={item.height}
-                              priority={logicalIndex < 5}
+                              priority={logicalIndex < 4}
                               onNaturalDimensions={
                                 hasDimensions
                                   ? undefined
@@ -996,36 +1226,17 @@ export function GalleryViewer({
                           ) : (
                             <div
                               className="sc-media-frame relative overflow-hidden rounded-[4px] bg-[#1e201c]"
-                              style={
-                                videoAspectRatio
-                                  ? { aspectRatio: videoAspectRatio }
-                                  : undefined
-                              }
+                              style={{
+                                aspectRatio: videoAspectRatio ?? "4 / 3",
+                              }}
                             >
                               <video
                                 src={item.signedUrl!}
-                                preload="metadata"
+                                preload="none"
                                 muted
                                 playsInline
                                 aria-hidden="true"
-                                onLoadedMetadata={
-                                  hasDimensions
-                                    ? undefined
-                                    : (event) => {
-                                        const video = event.currentTarget;
-                                        if (
-                                          video.videoWidth > 0 &&
-                                          video.videoHeight > 0
-                                        ) {
-                                          recordNaturalAspectRatio(
-                                            item.id,
-                                            video.videoWidth,
-                                            video.videoHeight,
-                                          );
-                                        }
-                                      }
-                                }
-                                className="block h-auto w-full"
+                                className="block h-full w-full object-cover"
                               />
                               <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
                                 <Play aria-hidden="true" className="size-2.5" />
@@ -1161,6 +1372,37 @@ export function GalleryViewer({
           </div>
         ))}
       </div>
+
+      {(hasMore || loadMoreError) && !isArranging && (
+        <div className="mt-7 flex flex-col items-center gap-3">
+          {loadMoreError && (
+            <p
+              role="alert"
+              className="border-destructive/20 bg-destructive/5 text-destructive rounded-lg border px-4 py-2 text-center text-xs"
+            >
+              {loadMoreError}
+            </p>
+          )}
+          {hasMore && (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              disabled={isLoadingMore || isSwitchingSort}
+              onClick={() => void handleLoadMore()}
+              className="border-line/90 bg-[#fffefa]/85 hover:bg-[#fffefa] h-10 rounded-full px-6 text-xs font-medium"
+            >
+              {isLoadingMore && (
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="size-3.5 animate-spin"
+                />
+              )}
+              {isLoadingMore ? "Loading more…" : "Load more memories"}
+            </Button>
+          )}
+        </div>
+      )}
 
       {activeItem && activeItem.signedUrl && activeIndex !== null && (
         <div
@@ -1332,13 +1574,26 @@ export function GalleryViewer({
               aria-label="Gallery filmstrip"
             >
               <div className="flex max-w-full items-center gap-1.5 overflow-x-auto py-0.5">
-                {visibleItems.map((item, idx) => {
+                {hiddenBeforeCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="shrink-0 px-1.5 text-[11px] font-medium text-white/55 tabular-nums"
+                  >
+                    +{hiddenBeforeCount}
+                  </span>
+                )}
+                {filmstripItems.map((item, offset) => {
+                  const idx = filmstripStart + offset;
                   const isActive = idx === activeIndex;
                   return (
                     <button
                       key={item.id}
                       ref={(node) => {
-                        thumbRefs.current.set(idx, node);
+                        if (node) {
+                          thumbRefs.current.set(idx, node);
+                        } else {
+                          thumbRefs.current.delete(idx);
+                        }
                       }}
                       type="button"
                       onClick={() => stepTo(idx)}
@@ -1357,6 +1612,8 @@ export function GalleryViewer({
                             alt=""
                             fill
                             unoptimized
+                            loading="lazy"
+                            decoding="async"
                             sizes="64px"
                             className="object-cover"
                           />
@@ -1371,6 +1628,14 @@ export function GalleryViewer({
                     </button>
                   );
                 })}
+                {hiddenAfterCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="shrink-0 px-1.5 text-[11px] font-medium text-white/55 tabular-nums"
+                  >
+                    +{hiddenAfterCount}
+                  </span>
+                )}
               </div>
             </div>
           )}

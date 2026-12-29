@@ -4,13 +4,26 @@ import { connection } from "next/server";
 import { ArrowLeft, Images, Settings2, Users } from "lucide-react";
 import { AppHeader } from "@/components/shared/app-header";
 import { ConfirmActionButton } from "@/components/shared/confirm-action-button";
-import { MediaUploader } from "@/features/media/media-uploader";
-import { UploadDrawer } from "@/features/media/upload-drawer";
+import { DeferredMediaUploader } from "@/features/media/deferred-media-uploader";
 import {
-  SharedGallery,
-  type CircleMediaItem,
-} from "@/features/media/shared-gallery";
+  GALLERY_PAGE_SIZE,
+  loadCircleGalleryPage,
+} from "@/features/media/gallery-data";
+import { SharedGallery } from "@/features/media/shared-gallery";
 import { CircleForm } from "@/features/circles/circle-form";
+import { CircleAvatar } from "@/features/circles/circle-avatar";
+import { CircleAvatarEditor } from "@/features/circles/circle-avatar-editor";
+import {
+  isCircleAvatarPresetId,
+  type CircleAvatarPresetId,
+} from "@/features/circles/avatar-presets";
+import {
+  CIRCLE_AVATAR_SIGNED_URL_TTL_SECONDS,
+  CIRCLE_AVATARS_BUCKET,
+  isValidCircleAvatarPathForCircle,
+  type CircleAvatarSnapshot,
+  type CircleAvatarType,
+} from "@/features/circles/avatar-schemas";
 import {
   InvitationManager,
   type CircleInvitation,
@@ -20,7 +33,10 @@ import {
   removeCircleMemberAction,
 } from "@/features/circles/actions";
 import { circleIdSchema } from "@/features/circles/schemas";
-import { getCurrentUserProfileSummary } from "@/features/profile/display-name";
+import {
+  getFallbackDisplayName,
+  resolveUserAvatarForDisplay,
+} from "@/features/profile/display-name";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
@@ -34,17 +50,41 @@ type CircleProfile = {
   id: string;
   username: string;
   avatar_url: string | null;
+  avatar_type?: string | null;
+  avatar_preset_id?: string | null;
+  avatar_path?: string | null;
 };
 
-type CircleMediaUsage = {
-  circle_used_bytes: number | string;
-  project_used_bytes: number | string;
-  project_limit_bytes: number | string;
-  completed_media_count: number | string;
+type CircleDetailRow = {
+  id: string;
+  name: string;
+  description: string | null;
+  owner_id: string;
+  created_at: string;
+  updated_at?: string | null;
+  avatar_type?: string | null;
+  avatar_preset_id?: string | null;
+  avatar_path?: string | null;
 };
 
-const GALLERY_MEDIA_LIMIT = 100;
-const GALLERY_SIGNED_URL_TTL_SECONDS = 60 * 60;
+function toCircleAvatarSnapshot(row: CircleDetailRow): CircleAvatarSnapshot {
+  const avatarType: CircleAvatarType =
+    row.avatar_type === "preset" || row.avatar_type === "custom"
+      ? row.avatar_type
+      : "none";
+  const avatarPresetId: CircleAvatarPresetId | null =
+    avatarType === "preset" &&
+    row.avatar_preset_id &&
+    isCircleAvatarPresetId(row.avatar_preset_id)
+      ? row.avatar_preset_id
+      : null;
+
+  return {
+    avatarType: avatarType === "preset" && !avatarPresetId ? "none" : avatarType,
+    avatarPresetId,
+    updatedAt: row.updated_at ?? null,
+  };
+}
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(
@@ -77,155 +117,161 @@ export default async function CircleDetailPage({
   if (!user)
     redirect(`/login?next=${encodeURIComponent(`/circles/${circleId}`)}`);
 
-  const { data: circle, error: circleError } = await supabase
+  let circleAvatarMigrationReady = true;
+  let circleRow: CircleDetailRow | null = null;
+  const primaryCircle = await supabase
     .from("circles")
-    .select("id, name, description, owner_id, created_at")
+    .select(
+      "id, name, description, owner_id, created_at, updated_at, avatar_type, avatar_preset_id, avatar_path",
+    )
     .eq("id", circleId)
     .maybeSingle();
-  if (circleError || !circle) notFound();
 
-  const { data: memberRows, error: membersError } = await supabase
-    .from("circle_members")
-    .select("user_id, role, joined_at")
-    .eq("circle_id", circleId)
-    .order("joined_at", { ascending: true });
-  const members = (memberRows ?? []) as CircleMember[];
+  if (!primaryCircle.error) {
+    circleRow = (primaryCircle.data as CircleDetailRow | null) ?? null;
+  } else if (primaryCircle.error.code === "42703") {
+    circleAvatarMigrationReady = false;
+    const fallbackCircle = await supabase
+      .from("circles")
+      .select("id, name, description, owner_id, created_at")
+      .eq("id", circleId)
+      .maybeSingle();
+    if (fallbackCircle.error) notFound();
+    circleRow = (fallbackCircle.data as CircleDetailRow | null) ?? null;
+  } else {
+    notFound();
+  }
+
+  if (!circleRow) notFound();
+  const circle = circleRow;
+  const circleAvatar = toCircleAvatarSnapshot(circle);
+  const isOwner = circle.owner_id === user.id;
+
+  // Circle access is now verified via RLS on `public.circles`. Run all
+  // independent circle sub-queries in parallel (no global advisory-lock
+  // media-usage scan on page view; that loads lazily inside the upload drawer).
+  const [
+    circleCustomAvatarUrl,
+    membersOutcome,
+    countOutcome,
+    completedCountOutcome,
+    galleryPage,
+    invitationsOutcome,
+  ] = await Promise.all([
+    circleAvatar.avatarType === "custom" &&
+    isValidCircleAvatarPathForCircle(circle.id, circle.avatar_path)
+      ? supabase.storage
+          .from(CIRCLE_AVATARS_BUCKET)
+          .createSignedUrl(
+            circle.avatar_path,
+            CIRCLE_AVATAR_SIGNED_URL_TTL_SECONDS,
+          )
+          .then(({ data: signedAvatar, error: signAvatarError }) => {
+            if (signAvatarError || !signedAvatar?.signedUrl) {
+              console.warn(
+                "Failed to sign circle avatar on circle detail page",
+                { stage: "sign_circle_avatar" },
+              );
+              return null;
+            }
+            return signedAvatar.signedUrl;
+          })
+      : Promise.resolve(null),
+    supabase
+      .from("circle_members")
+      .select("user_id, role, joined_at")
+      .eq("circle_id", circleId)
+      .order("joined_at", { ascending: true }),
+    supabase.rpc("get_circle_member_counts", {
+      p_circle_ids: [circleId],
+    }),
+    supabase
+      .from("media")
+      .select("id", { count: "exact", head: true })
+      .eq("circle_id", circleId)
+      .eq("upload_status", "completed"),
+    loadCircleGalleryPage(supabase, {
+      circleId,
+      sortMode: "custom",
+      cursor: null,
+      currentUser: { id: user.id, email: user.email },
+      pageSize: GALLERY_PAGE_SIZE,
+    }),
+    isOwner
+      ? supabase.rpc("list_circle_invitations", {
+          p_circle_id: circleId,
+        })
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  const membersError = membersOutcome.error;
+  const members = (membersOutcome.data ?? []) as CircleMember[];
   const memberIds = members.map((member) => member.user_id);
-  const { data: profileRows, error: profilesError } = memberIds.length
-    ? await supabase
+
+  let profileRows: unknown[] | null = [];
+  let profilesError: { code?: string } | null = null;
+  if (memberIds.length > 0) {
+    const primaryProfiles = await supabase
+      .from("profiles")
+      .select(
+        "id, username, avatar_url, avatar_type, avatar_preset_id, avatar_path",
+      )
+      .in("id", memberIds);
+
+    if (primaryProfiles.error?.code === "42703") {
+      const fallbackProfiles = await supabase
         .from("profiles")
         .select("id, username, avatar_url")
-        .in("id", memberIds)
-    : { data: [], error: null };
+        .in("id", memberIds);
+      profileRows = fallbackProfiles.data;
+      profilesError = fallbackProfiles.error;
+    } else {
+      profileRows = primaryProfiles.data;
+      profilesError = primaryProfiles.error;
+    }
+  }
   const profiles = (profileRows ?? []) as CircleProfile[];
   const profilesById = new Map(
     profiles.map((profile) => [profile.id, profile]),
   );
   const ownerProfile = profilesById.get(circle.owner_id);
-  const isOwner = circle.owner_id === user.id;
-
-  const { data: countRows } = await supabase.rpc("get_circle_member_counts", {
-    p_circle_ids: [circleId],
-  });
-  const memberCount = Number(countRows?.[0]?.member_count ?? members.length);
-
-  const { data: mediaUsageRows, error: mediaUsageError } = await supabase.rpc(
-    "get_circle_media_usage",
-    { p_circle_id: circleId },
-  );
-  const mediaUsage = (mediaUsageRows?.[0] ?? null) as CircleMediaUsage | null;
-
-  const uploaderNamesById = new Map(
-    profiles.map((profile) => [profile.id, profile.username]),
-  );
-
-  let orderingAvailable = true;
-  let { data: mediaRows, error: mediaError } = await supabase
-    .from("media")
-    .select(
-      "id, uploader_id, storage_path, original_filename, media_type, width, height, display_order, created_at",
-    )
-    .eq("circle_id", circleId)
-    .eq("upload_status", "completed")
-    .order("created_at", { ascending: false })
-    .limit(GALLERY_MEDIA_LIMIT);
-
-  // Graceful fallback if migration 202612280002_gallery_ordering.sql has not been applied yet.
-  if (mediaError?.code === "42703") {
-    orderingAvailable = false;
-    const fallbackResult = await supabase
-      .from("media")
-      .select(
-        "id, uploader_id, storage_path, original_filename, media_type, width, height, created_at",
-      )
-      .eq("circle_id", circleId)
-      .eq("upload_status", "completed")
-      .order("created_at", { ascending: false })
-      .limit(GALLERY_MEDIA_LIMIT);
-    mediaRows = (fallbackResult.data ?? []).map((row) => ({
-      ...row,
-      display_order: null,
-    }));
-    mediaError = fallbackResult.error;
-  }
-
-  const galleryMedia = (mediaRows ?? []) as CircleMediaItem[];
-  if (mediaError) {
-    console.error("Failed to load circle media metadata", {
-      circleId,
-      code: mediaError.code,
-    });
-  }
-
-  let signedUrlByPath = new Map<string, string>();
-  let signedUrlsError: string | null = null;
-  if (!mediaError && galleryMedia.length > 0) {
-    const storagePaths = galleryMedia.map((item) => item.storage_path);
-    const { data: signedData, error: signError } = await supabase.storage
-      .from("circle-media")
-      .createSignedUrls(storagePaths, GALLERY_SIGNED_URL_TTL_SECONDS);
-    if (signError) {
-      console.error("Failed to sign circle media URLs", {
-        circleId,
-        error: signError.message,
-      });
-      signedUrlsError = "Shared media could not be loaded right now.";
-    } else {
-      signedUrlByPath = new Map(
-        (signedData ?? [])
-          .filter(
-            (
-              entry,
-            ): entry is {
-              error: null;
-              path: string;
-              signedURL: string | null;
-              signedUrl: string;
-            } => Boolean(entry.path && entry.signedUrl && !entry.error),
-          )
-          .map((entry) => [entry.path, entry.signedUrl]),
-      );
-      if (signedUrlByPath.size < storagePaths.length) {
-        const failedEntries = (signedData ?? [])
-          .filter((entry) => !entry.path || !entry.signedUrl || Boolean(entry.error))
-          .map((entry) => ({
-            path: entry.path,
-            error: entry.error ?? "Missing signed URL",
-          }));
-        console.error("Partial failure signing circle media URLs", {
-          circleId,
-          totalPaths: storagePaths.length,
-          signedCount: signedUrlByPath.size,
-          returnedCount: (signedData ?? []).length,
-          failures: failedEntries,
-        });
-        signedUrlsError = "Some shared media could not be loaded right now.";
-      }
-    }
-  }
-
-  let invitations: CircleInvitation[] = [];
-  let invitationsError: string | null = null;
-  if (isOwner) {
-    const { data, error } = await supabase.rpc("list_circle_invitations", {
-      p_circle_id: circleId,
-    });
-    if (error) {
-      invitationsError = "Invitation links could not be loaded.";
-    } else {
-      invitations = (data ?? []) as CircleInvitation[];
-    }
-  }
-
-  const { displayName, avatar } = await getCurrentUserProfileSummary(
+  const currentUserProfile = profilesById.get(user.id);
+  const currentUserAvatar = await resolveUserAvatarForDisplay(
     supabase,
     user.id,
-    user.email,
+    currentUserProfile,
   );
+
+  const memberCount = Number(
+    countOutcome.data?.[0]?.member_count ?? members.length,
+  );
+  const totalCompletedCount =
+    !completedCountOutcome.error && typeof completedCountOutcome.count === "number"
+      ? completedCountOutcome.count
+      : undefined;
+
+  const invitations: CircleInvitation[] =
+    isOwner && !invitationsOutcome.error
+      ? ((invitationsOutcome.data ?? []) as CircleInvitation[])
+      : [];
+  const invitationsError =
+    isOwner && invitationsOutcome.error
+      ? "Invitation links could not be loaded."
+      : null;
+
+  const initialGallerySortMode =
+    galleryPage.ok && galleryPage.hasCustomOrder ? "custom" : "recent";
+
+  const currentUsername = profilesById.get(user.id)?.username?.trim();
+  const displayName = currentUsername || getFallbackDisplayName(user.email);
 
   return (
     <main className="sc-shell min-h-screen">
-      <AppHeader displayName={displayName} email={user.email} avatar={avatar} />
+      <AppHeader
+        displayName={displayName}
+        email={user.email}
+        avatar={currentUserAvatar}
+      />
       <section className="py-4 md:py-6">
         <Link
           href="/dashboard"
@@ -239,18 +285,30 @@ export default async function CircleDetailPage({
         </Link>
 
         <header className="sc-fade-up border-line/80 mt-3.5 flex flex-wrap items-end justify-between gap-5 border-b pb-5">
-          <div className="min-w-0 max-w-3xl">
-            <p className="text-olive text-[11px] font-semibold tracking-[0.07em] uppercase">
-              Private circle
-            </p>
-            <h1 className="font-display text-ink mt-1.5 text-[44px] leading-[0.95] tracking-[-0.015em] break-words sm:text-[58px] lg:text-[64px]">
-              {circle.name}
-            </h1>
-            {circle.description && (
-              <p className="text-soft-ink mt-2.5 max-w-xl text-sm leading-6">
-                {circle.description}
+          <div className="flex min-w-0 max-w-3xl items-start gap-4 sm:items-center sm:gap-5">
+            <CircleAvatar
+              name={circle.name}
+              avatarType={circleAvatar.avatarType}
+              avatarPresetId={circleAvatar.avatarPresetId}
+              customImageUrl={circleCustomAvatarUrl}
+              tone={isOwner ? "owned" : "joined"}
+              size="xl"
+              decorative
+              className="mt-1 sm:mt-0 sm:size-20"
+            />
+            <div className="min-w-0">
+              <p className="text-olive text-[11px] font-semibold tracking-[0.07em] uppercase">
+                Private circle
               </p>
-            )}
+              <h1 className="font-display text-ink mt-1.5 text-[44px] leading-[0.95] tracking-[-0.015em] break-words sm:text-[58px] lg:text-[64px]">
+                {circle.name}
+              </h1>
+              {circle.description && (
+                <p className="text-soft-ink mt-2.5 max-w-xl text-sm leading-6">
+                  {circle.description}
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
@@ -262,15 +320,13 @@ export default async function CircleDetailPage({
                   {memberCount} {memberCount === 1 ? "member" : "members"}
                 </dd>
               </div>
-              {mediaUsage && (
+              {typeof totalCompletedCount === "number" && (
                 <div className="inline-flex items-center gap-1.5">
                   <Images aria-hidden="true" className="size-3.5" />
                   <dt className="sr-only">Media count</dt>
                   <dd>
-                    {Number(mediaUsage.completed_media_count)}{" "}
-                    {Number(mediaUsage.completed_media_count) === 1
-                      ? "memory"
-                      : "memories"}
+                    {totalCompletedCount}{" "}
+                    {totalCompletedCount === 1 ? "memory" : "memories"}
                   </dd>
                 </div>
               )}
@@ -295,22 +351,7 @@ export default async function CircleDetailPage({
         </header>
 
         <div className="mt-4">
-          <UploadDrawer>
-            {mediaUsageError || !mediaUsage ? (
-              <p className="text-destructive text-sm" role="alert">
-                Upload storage is unavailable. Apply the media upload migration
-                and retry.
-              </p>
-            ) : (
-              <MediaUploader
-                circleId={circleId}
-                initialCircleUsedBytes={Number(mediaUsage.circle_used_bytes)}
-                initialProjectUsedBytes={Number(mediaUsage.project_used_bytes)}
-                projectLimitBytes={Number(mediaUsage.project_limit_bytes)}
-                completedMediaCount={Number(mediaUsage.completed_media_count)}
-              />
-            )}
-          </UploadDrawer>
+          <DeferredMediaUploader circleId={circleId} />
         </div>
 
         {query.error && (
@@ -339,17 +380,19 @@ export default async function CircleDetailPage({
 
         <SharedGallery
           circleId={circleId}
-          items={galleryMedia}
-          uploaderNamesById={uploaderNamesById}
-          signedUrlByPath={signedUrlByPath}
-          totalCompletedCount={
-            mediaUsage ? Number(mediaUsage.completed_media_count) : undefined
-          }
-          mediaError={Boolean(mediaError)}
-          signedUrlsError={signedUrlsError}
+          items={galleryPage.ok ? galleryPage.items : []}
+          totalCompletedCount={totalCompletedCount}
+          initialSortMode={initialGallerySortMode}
+          initialHasMore={galleryPage.ok ? galleryPage.hasMore : false}
+          initialNextCursor={galleryPage.ok ? galleryPage.nextCursor : null}
+          mediaError={!galleryPage.ok}
+          signedUrlsError={galleryPage.ok ? galleryPage.signedUrlsError : null}
           canDelete={isOwner}
           canReorder={isOwner}
-          orderingAvailable={orderingAvailable}
+          hasCustomOrder={galleryPage.ok ? galleryPage.hasCustomOrder : false}
+          orderingAvailable={
+            galleryPage.ok ? galleryPage.orderingAvailable : true
+          }
         />
 
         <div className="py-8 md:py-10">
@@ -486,11 +529,20 @@ export default async function CircleDetailPage({
                     Circle settings
                   </h2>
                 </div>
-                <CircleForm
+                <CircleAvatarEditor
                   circleId={circleId}
-                  initialName={circle.name}
-                  initialDescription={circle.description}
+                  circleName={circle.name}
+                  initialAvatar={circleAvatar}
+                  initialCustomImageUrl={circleCustomAvatarUrl}
+                  avatarMigrationReady={circleAvatarMigrationReady}
                 />
+                <div className="border-line my-6 border-t pt-5">
+                  <CircleForm
+                    circleId={circleId}
+                    initialName={circle.name}
+                    initialDescription={circle.description}
+                  />
+                </div>
                 <div className="border-line mt-6 border-t pt-5">
                   <p className="text-soft-ink mb-3 text-xs leading-5">
                     Deleting a circle permanently removes its memberships,

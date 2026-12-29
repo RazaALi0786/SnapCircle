@@ -6,15 +6,22 @@ import { ChevronDown, Upload } from "lucide-react";
 type UploadDrawerProps = {
   children: ReactNode;
   defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 export function UploadDrawer({
   children,
   defaultOpen = false,
+  onOpenChange,
 }: UploadDrawerProps) {
   const [open, setOpen] = useState(defaultOpen);
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+
+  function setDrawerOpen(next: boolean) {
+    setOpen(next);
+    onOpenChange?.(next);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -22,13 +29,14 @@ export function UploadDrawer({
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setOpen(false);
+        onOpenChange?.(false);
         triggerRef.current?.focus();
       }
     }
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open]);
+  }, [open, onOpenChange]);
 
   return (
     <div
@@ -43,7 +51,7 @@ export function UploadDrawer({
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => setDrawerOpen(!open)}
         className="text-ink focus-visible:ring-olive/35 flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset sm:px-5"
       >
         <span className="flex min-w-0 items-center gap-3">

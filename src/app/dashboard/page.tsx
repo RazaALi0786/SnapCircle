@@ -4,15 +4,15 @@ import { signOutAction } from "@/features/auth/actions";
 import { CirclesSection } from "@/features/dashboard/circles-section";
 import { DashboardShell } from "@/features/dashboard/dashboard-shell";
 import {
+  getDashboardCircleAvatars,
   getDashboardCircles,
-  getDashboardCoverPreviews,
-  getDashboardMediaCounts,
-  getDashboardMemberCounts,
+  getDashboardCircleSummaries,
   getDashboardRecentActivity,
   type DashboardActivityFeed,
   type DashboardCoverPreviews,
   type DashboardMediaCounts,
   type DashboardResult,
+  type ResolvedCircleAvatar,
 } from "@/features/dashboard/data";
 import { OrbitalHero } from "@/features/dashboard/orbital-hero";
 import {
@@ -23,9 +23,15 @@ import { getCurrentUserProfileSummary } from "@/features/profile/display-name";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ notice?: string }>;
+}) {
   await connection();
   if (!isSupabaseConfigured()) redirect("/login");
+
+  const query = await searchParams;
 
   const supabase = await createClient();
   const {
@@ -45,29 +51,36 @@ export default async function DashboardPage() {
   let coverPreviewsResult: DashboardResult<DashboardCoverPreviews> | null =
     null;
   let activityResult: DashboardResult<DashboardActivityFeed> | null = null;
+  let circleAvatarsById: Record<string, ResolvedCircleAvatar> = {};
 
   if (circlesResult.ok && circles.length > 0) {
     const circleIds = circles.map((circle) => circle.id);
-    [
-      memberCountsResult,
-      mediaCountsResult,
-      coverPreviewsResult,
-      activityResult,
-    ] = await Promise.all([
-      getDashboardMemberCounts(supabase, circleIds),
-      getDashboardMediaCounts(supabase, circleIds),
-      getDashboardCoverPreviews(supabase, circleIds),
-      getDashboardRecentActivity(supabase, circles, user.id),
-    ]);
+    const [summariesBundle, nextActivityResult, nextCircleAvatarsById] =
+      await Promise.all([
+        getDashboardCircleSummaries(supabase, circleIds),
+        getDashboardRecentActivity(supabase, circles, user.id),
+        getDashboardCircleAvatars(supabase, circles),
+      ]);
+    memberCountsResult = summariesBundle.memberCountsResult;
+    mediaCountsResult = summariesBundle.mediaCountsResult;
+    coverPreviewsResult = summariesBundle.coverPreviewsResult;
+    activityResult = nextActivityResult;
+    circleAvatarsById = nextCircleAvatarsById;
   }
 
   const referenceTimeMs = getActivityReferenceTimeMs();
 
-  const sidebarCircles = circles.map((circle) => ({
-    id: circle.id,
-    name: circle.name,
-    isOwned: circle.owner_id === user.id,
-  }));
+  const sidebarCircles = circles.map((circle) => {
+    const avatar = circleAvatarsById[circle.id];
+    return {
+      id: circle.id,
+      name: circle.name,
+      isOwned: circle.owner_id === user.id,
+      avatarType: avatar?.avatarType,
+      avatarPresetId: avatar?.avatarPresetId,
+      customImageUrl: avatar?.customImageUrl,
+    };
+  });
 
   const knownMemoryCount =
     mediaCountsResult && mediaCountsResult.ok
@@ -113,6 +126,16 @@ export default async function DashboardPage() {
       }
     >
       <div className="space-y-8 pb-8">
+        {query.notice === "circle-deleted-cleanup-warning" && (
+          <p
+            role="status"
+            className="border-line bg-[#f3efe8]/85 text-soft-ink rounded-lg border px-4 py-2.5 text-xs leading-5"
+          >
+            Circle deleted. Its previous picture file could not be cleaned up
+            automatically.
+          </p>
+        )}
+
         <OrbitalHero
           displayName={displayName}
           circleCount={circles.length}
@@ -127,6 +150,7 @@ export default async function DashboardPage() {
           circles={circles}
           currentUserId={user.id}
           circlesError={circlesError}
+          circleAvatarsById={circleAvatarsById}
           memberCountsResult={memberCountsResult}
           mediaCountsResult={mediaCountsResult}
           coverPreviewsResult={coverPreviewsResult}

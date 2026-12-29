@@ -39,6 +39,7 @@ function CoverTile({
         fill
         unoptimized
         loading={priority ? "eager" : "lazy"}
+        decoding="async"
         sizes={sizes}
         className="object-cover transition-transform duration-700 ease-out motion-reduce:transition-none group-hover:scale-[1.035]"
       />
@@ -156,7 +157,7 @@ export function CircleCover({
       {urls.length === 2 && (
         <div className="grid h-full w-full grid-cols-[1.2fr_1fr] gap-[2px]">
           <CoverTile src={urls[0]} priority={priority} sizes={tileSizes} />
-          <CoverTile src={urls[1]} priority={priority} sizes={tileSizes} />
+          <CoverTile src={urls[1]} sizes={tileSizes} />
         </div>
       )}
 

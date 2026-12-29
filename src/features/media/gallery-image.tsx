@@ -47,13 +47,19 @@ export function GalleryImage({
       className={`sc-media-frame relative overflow-hidden rounded-[4px] ${
         isLoaded ? "bg-[#eae8df]" : "sc-loading-surface"
       }`}
-      style={hasDimensions ? { aspectRatio: `${width} / ${height}` } : undefined}
+      style={
+        hasDimensions
+          ? { aspectRatio: `${width} / ${height}` }
+          : !isLoaded
+            ? { aspectRatio: "4 / 3" }
+            : undefined
+      }
     >
       <Image
         src={src}
         alt={alt}
-        width={hasDimensions ? width : 1}
-        height={hasDimensions ? height : 1}
+        width={hasDimensions ? width : 4}
+        height={hasDimensions ? height : 3}
         unoptimized
         loading={priority ? "eager" : "lazy"}
         decoding="async"

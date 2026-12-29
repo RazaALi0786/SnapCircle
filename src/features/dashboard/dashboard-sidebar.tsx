@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Circle, Images, LayoutGrid, LogOut, Plus, User } from "lucide-react";
+import type { CircleAvatarPresetId } from "@/features/circles/avatar-presets";
+import type { CircleAvatarType } from "@/features/circles/avatar-schemas";
+import { CircleAvatar } from "@/features/circles/circle-avatar";
 import { UserAvatar } from "@/features/profile/avatar";
 import type { ResolvedUserAvatar } from "@/features/profile/schemas";
 
@@ -10,6 +13,9 @@ export type SidebarCircleLink = {
   id: string;
   name: string;
   isOwned: boolean;
+  avatarType?: CircleAvatarType;
+  avatarPresetId?: CircleAvatarPresetId | null;
+  customImageUrl?: string | null;
 };
 
 type DashboardSidebarProps = {
@@ -136,16 +142,15 @@ export function DashboardSidebar({
                     onClick={onNavigate}
                     className="group text-ink/80 hover:text-ink focus-visible:ring-ring/50 flex min-h-9 items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] transition-colors outline-none hover:bg-white/60 focus-visible:ring-2"
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`grid size-6 shrink-0 place-items-center rounded-[5px] text-[11px] font-medium ${
-                        circle.isOwned
-                          ? "bg-[var(--dashboard-terracotta-soft)] text-[var(--dashboard-terracotta-ink)]"
-                          : "bg-[#e7e8de] text-[var(--dashboard-olive)]"
-                      }`}
-                    >
-                      {circle.name.slice(0, 1).toUpperCase()}
-                    </span>
+                    <CircleAvatar
+                      name={circle.name}
+                      avatarType={circle.avatarType}
+                      avatarPresetId={circle.avatarPresetId}
+                      customImageUrl={circle.customImageUrl}
+                      tone={circle.isOwned ? "owned" : "joined"}
+                      size="xs"
+                      decorative
+                    />
                     <span className="min-w-0 flex-1 truncate font-medium">
                       {circle.name}
                     </span>

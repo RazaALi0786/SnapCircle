@@ -5,6 +5,8 @@ import {
   MAX_AVATAR_BYTES,
   validateAvatarBytes,
 } from "@/features/profile/avatar-validation";
+import { checkSameOriginRequest } from "@/lib/http/origin-check";
+import { optimizeAvatarToWebp } from "@/lib/images/optimize";
 import {
   createAdminClient,
   isSupabaseAdminConfigured,
@@ -23,91 +25,6 @@ function jsonResponse(body: Record<string, unknown>, status: number) {
     status,
     headers: { "Cache-Control": "no-store" },
   });
-}
-
-const DEV_ALLOWED_LOCAL_HOSTNAMES = new Set([
-  "localhost",
-  "127.0.0.1",
-  "[::1]",
-]);
-
-type OriginCheckResult = "ok" | "forbidden" | "misconfigured";
-
-function parseCanonicalOrigin(rawValue: string): {
-  origin: string;
-  protocol: string;
-  hostname: string;
-} | null {
-  const trimmed = rawValue.trim();
-  if (!trimmed || trimmed === "null") return null;
-
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-      return null;
-    }
-    return {
-      origin: parsed.origin,
-      protocol: parsed.protocol,
-      hostname: parsed.hostname.toLowerCase(),
-    };
-  } catch {
-    return null;
-  }
-}
-
-function isLoopbackHostname(hostname: string): boolean {
-  return DEV_ALLOWED_LOCAL_HOSTNAMES.has(hostname);
-}
-
-/**
- * Validates same-origin upload requests without trusting incoming Host or
- * X-Forwarded-Host headers (never uses request.nextUrl.origin).
- *
- * - Production: strictly requires NEXT_PUBLIC_SITE_URL (https, or http only for
- *   loopback local `next start` testing) and fails closed if missing/invalid.
- * - Development: uses NEXT_PUBLIC_SITE_URL when set, otherwise allows only
- *   explicit localhost/loopback origins (localhost, 127.0.0.1, [::1]).
- * - Always requires a valid canonical Origin header (rejects missing/null/malformed).
- * - When Sec-Fetch-Site is present, requires it to be "same-origin".
- */
-function checkSameOriginRequest(request: NextRequest): OriginCheckResult {
-  const fetchSite = request.headers.get("sec-fetch-site");
-  if (fetchSite && fetchSite !== "same-origin") {
-    return "forbidden";
-  }
-
-  const originHeader = request.headers.get("origin");
-  if (!originHeader) {
-    return "forbidden";
-  }
-
-  const parsedOrigin = parseCanonicalOrigin(originHeader);
-  if (!parsedOrigin || parsedOrigin.origin !== originHeader.trim()) {
-    return "forbidden";
-  }
-
-  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (configuredSiteUrl) {
-    const parsedSite = parseCanonicalOrigin(configuredSiteUrl);
-    if (!parsedSite) {
-      return "misconfigured";
-    }
-    if (
-      process.env.NODE_ENV === "production" &&
-      parsedSite.protocol !== "https:" &&
-      !isLoopbackHostname(parsedSite.hostname)
-    ) {
-      return "misconfigured";
-    }
-    return parsedOrigin.origin === parsedSite.origin ? "ok" : "forbidden";
-  }
-
-  if (process.env.NODE_ENV === "production") {
-    return "misconfigured";
-  }
-
-  return isLoopbackHostname(parsedOrigin.hostname) ? "ok" : "forbidden";
 }
 
 function safeRevalidateProfileRoutes() {
@@ -256,8 +173,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 7. Generate storage path strictly on the server from verified user ID & detected format.
-  const generatedPath = `${verifiedUserId}/${randomUUID().toLowerCase()}.${validation.extension}`;
+  // 7. Re-encode validated bytes to a 256x256 metadata-stripped WebP before upload.
+  const optimized = await optimizeAvatarToWebp(bytes);
+  if (!optimized.ok) {
+    return jsonResponse(
+      { ok: false, error: optimized.error },
+      optimized.status,
+    );
+  }
+
+  // 8. Generate storage path strictly on the server from verified user ID & WebP output.
+  const generatedPath = `${verifiedUserId}/${randomUUID().toLowerCase()}.${optimized.extension}`;
 
   let admin;
   try {
@@ -270,12 +196,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 8. Upload verified bytes to private profile-avatars bucket (upsert: false).
+  // 9. Upload optimized WebP bytes to private profile-avatars bucket (upsert: false).
   try {
     const { error: uploadError } = await admin.storage
       .from(PROFILE_AVATARS_BUCKET)
-      .upload(generatedPath, bytes, {
-        contentType: validation.mimeType,
+      .upload(generatedPath, optimized.data, {
+        contentType: optimized.mimeType,
         upsert: false,
       });
 

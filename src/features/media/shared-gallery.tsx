@@ -1,4 +1,8 @@
 import { Images, LockKeyhole } from "lucide-react";
+import type {
+  GalleryCursor,
+  GallerySortMode,
+} from "@/features/media/gallery-data";
 import {
   GalleryViewer,
   type GalleryViewerItem,
@@ -18,27 +22,31 @@ export type CircleMediaItem = {
 
 type SharedGalleryProps = {
   circleId: string;
-  items: CircleMediaItem[];
-  uploaderNamesById: Map<string, string>;
-  signedUrlByPath: Map<string, string>;
+  items: GalleryViewerItem[];
   totalCompletedCount?: number;
+  initialSortMode: GallerySortMode;
+  initialHasMore: boolean;
+  initialNextCursor: GalleryCursor | null;
   mediaError: boolean;
   signedUrlsError: string | null;
   canDelete?: boolean;
   canReorder?: boolean;
+  hasCustomOrder?: boolean;
   orderingAvailable?: boolean;
 };
 
 export function SharedGallery({
   circleId,
   items,
-  uploaderNamesById,
-  signedUrlByPath,
   totalCompletedCount,
+  initialSortMode,
+  initialHasMore,
+  initialNextCursor,
   mediaError,
   signedUrlsError,
   canDelete = false,
   canReorder = false,
+  hasCustomOrder = false,
   orderingAvailable = true,
 }: SharedGalleryProps) {
   if (mediaError) {
@@ -99,27 +107,6 @@ export function SharedGallery({
     );
   }
 
-  const hasCustomOrder = items.some(
-    (item) => typeof item.display_order === "number",
-  );
-
-  const viewerItems: GalleryViewerItem[] = items.map((item) => ({
-    id: item.id,
-    original_filename: item.original_filename,
-    media_type: item.media_type,
-    width: item.width,
-    height: item.height,
-    display_order: item.display_order,
-    created_at: item.created_at,
-    uploaderName: uploaderNamesById.get(item.uploader_id) ?? "Former member",
-    signedUrl: signedUrlByPath.get(item.storage_path) ?? null,
-  }));
-
-  const countLabel =
-    typeof totalCompletedCount === "number" && totalCompletedCount > items.length
-      ? `Showing ${items.length} of ${totalCompletedCount} memories`
-      : `${items.length} ${items.length === 1 ? "memory" : "memories"}`;
-
   return (
     <section
       aria-labelledby="gallery-heading"
@@ -127,8 +114,11 @@ export function SharedGallery({
     >
       <GalleryViewer
         circleId={circleId}
-        items={viewerItems}
-        countLabel={countLabel}
+        items={items}
+        totalCompletedCount={totalCompletedCount}
+        initialSortMode={initialSortMode}
+        initialHasMore={initialHasMore}
+        initialNextCursor={initialNextCursor}
         signedUrlsError={signedUrlsError}
         canDelete={canDelete}
         canReorder={canReorder}

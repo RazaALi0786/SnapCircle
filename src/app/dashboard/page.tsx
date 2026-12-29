@@ -19,6 +19,7 @@ import {
   getActivityReferenceTimeMs,
   RecentActivityPanel,
 } from "@/features/dashboard/recent-activity-panel";
+import { getCurrentUserProfileSummary } from "@/features/profile/display-name";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
@@ -32,13 +33,10 @@ export default async function DashboardPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const username = user.user_metadata.username;
-  const displayName =
-    typeof username === "string"
-      ? username
-      : (user.email?.split("@")[0] ?? "friend");
-
-  const circlesResult = await getDashboardCircles(supabase);
+  const [{ displayName, avatar }, circlesResult] = await Promise.all([
+    getCurrentUserProfileSummary(supabase, user.id, user.email),
+    getDashboardCircles(supabase),
+  ]);
   const circles = circlesResult.ok ? circlesResult.data : [];
   const circlesError = circlesResult.ok ? null : circlesResult.error;
 
@@ -102,6 +100,7 @@ export default async function DashboardPage() {
     <DashboardShell
       displayName={displayName}
       email={user.email}
+      avatar={avatar}
       circles={sidebarCircles}
       signOutAction={signOutAction}
       activityRail={

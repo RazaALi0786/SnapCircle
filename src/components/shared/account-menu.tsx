@@ -3,22 +3,25 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, LogOut, User } from "lucide-react";
+import { UserAvatar } from "@/features/profile/avatar";
+import type { ResolvedUserAvatar } from "@/features/profile/schemas";
 
 type AccountMenuProps = {
   displayName: string;
   email?: string;
+  avatar?: ResolvedUserAvatar;
   signOutAction: () => void | Promise<void>;
 };
 
 export function AccountMenu({
   displayName,
   email,
+  avatar,
   signOutAction,
 }: AccountMenuProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const initial = displayName.slice(0, 1).toUpperCase();
 
   useEffect(() => {
     if (!open) return;
@@ -57,9 +60,14 @@ export function AccountMenu({
         onClick={() => setOpen((current) => !current)}
         className="border-line focus-visible:ring-olive/35 flex cursor-pointer items-center gap-2 rounded-full border bg-white/75 py-1 pr-2.5 pl-1 transition outline-none hover:border-[#c8c9bc] hover:bg-[#fffefa] focus-visible:ring-2 active:scale-[0.98]"
       >
-        <span className="text-ink grid size-7 place-items-center rounded-full bg-[#e6e7dc] text-[11px] font-semibold">
-          {initial}
-        </span>
+        <UserAvatar
+          displayName={displayName}
+          avatarType={avatar?.avatarType}
+          avatarPresetId={avatar?.avatarPresetId}
+          customImageUrl={avatar?.customImageUrl}
+          size="sm"
+          decorative
+        />
         <span className="text-ink max-w-[140px] truncate text-sm font-medium">
           {displayName}
         </span>

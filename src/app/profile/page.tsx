@@ -5,6 +5,7 @@ import { AlertCircle, ArrowLeft } from "lucide-react";
 import { AppHeader } from "@/components/shared/app-header";
 import { isAvatarPresetId, type AvatarPresetId } from "@/features/profile/presets";
 import { ProfileEditor } from "@/features/profile/profile-editor";
+import { getFallbackDisplayName } from "@/features/profile/display-name";
 import type { AvatarType, ProfileSnapshot } from "@/features/profile/schemas";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
@@ -51,11 +52,7 @@ export default async function ProfilePage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=%2Fprofile");
 
-  const metadataUsername = user.user_metadata.username;
-  const headerDisplayName =
-    typeof metadataUsername === "string"
-      ? metadataUsername
-      : (user.email?.split("@")[0] ?? "friend");
+  const headerDisplayName = getFallbackDisplayName(user.email);
 
   let profile: ProfileSnapshot | null = null;
   let initialCustomImageUrl: string | null = null;
@@ -121,6 +118,15 @@ export default async function ProfilePage() {
       <AppHeader
         displayName={profile?.username ?? headerDisplayName}
         email={user.email}
+        avatar={
+          profile
+            ? {
+                avatarType: profile.avatarType,
+                avatarPresetId: profile.avatarPresetId,
+                customImageUrl: initialCustomImageUrl,
+              }
+            : undefined
+        }
       />
 
       <section className="sc-fade-up mx-auto max-w-[680px] py-8 md:py-12">

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { ArrowLeft, Circle } from "lucide-react";
 import { AppHeader } from "@/components/shared/app-header";
 import { CircleForm } from "@/features/circles/circle-form";
+import { getCurrentUserProfileSummary } from "@/features/profile/display-name";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,15 +18,15 @@ export default async function NewCirclePage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=%2Fcircles%2Fnew");
 
-  const username = user.user_metadata.username;
-  const displayName =
-    typeof username === "string"
-      ? username
-      : (user.email?.split("@")[0] ?? "friend");
+  const { displayName, avatar } = await getCurrentUserProfileSummary(
+    supabase,
+    user.id,
+    user.email,
+  );
 
   return (
     <main className="sc-shell min-h-screen">
-      <AppHeader displayName={displayName} email={user.email} />
+      <AppHeader displayName={displayName} email={user.email} avatar={avatar} />
       <section className="sc-fade-up mx-auto max-w-[680px] py-8 md:py-12">
         <Link
           href="/dashboard"

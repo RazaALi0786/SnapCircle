@@ -20,6 +20,7 @@ import {
   removeCircleMemberAction,
 } from "@/features/circles/actions";
 import { circleIdSchema } from "@/features/circles/schemas";
+import { getCurrentUserProfileSummary } from "@/features/profile/display-name";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
@@ -216,15 +217,15 @@ export default async function CircleDetailPage({
     }
   }
 
-  const username = user.user_metadata.username;
-  const displayName =
-    typeof username === "string"
-      ? username
-      : (user.email?.split("@")[0] ?? "friend");
+  const { displayName, avatar } = await getCurrentUserProfileSummary(
+    supabase,
+    user.id,
+    user.email,
+  );
 
   return (
     <main className="sc-shell min-h-screen">
-      <AppHeader displayName={displayName} email={user.email} />
+      <AppHeader displayName={displayName} email={user.email} avatar={avatar} />
       <section className="py-4 md:py-6">
         <Link
           href="/dashboard"

@@ -9,10 +9,12 @@ import {
   DashboardSidebar,
   type SidebarCircleLink,
 } from "@/features/dashboard/dashboard-sidebar";
+import type { ResolvedUserAvatar } from "@/features/profile/schemas";
 
 type DashboardShellProps = {
   displayName: string;
   email?: string;
+  avatar?: ResolvedUserAvatar;
   circles: SidebarCircleLink[];
   signOutAction: () => void | Promise<void>;
   activityRail?: ReactNode;
@@ -30,6 +32,7 @@ function setBodyScrollLocked(locked: boolean) {
 export function DashboardShell({
   displayName,
   email,
+  avatar,
   circles,
   signOutAction,
   activityRail,
@@ -112,6 +115,7 @@ export function DashboardShell({
         <DashboardSidebar
           displayName={displayName}
           email={email}
+          avatar={avatar}
           circles={circles}
           signOutAction={signOutAction}
         />
@@ -151,6 +155,7 @@ export function DashboardShell({
         <AccountMenu
           displayName={displayName}
           email={email}
+          avatar={avatar}
           signOutAction={signOutAction}
         />
       </header>
@@ -183,6 +188,7 @@ export function DashboardShell({
             <DashboardSidebar
               displayName={displayName}
               email={email}
+              avatar={avatar}
               circles={circles}
               signOutAction={signOutAction}
               onNavigate={() => closeDrawer(false)}
@@ -203,6 +209,7 @@ export function DashboardShell({
             <AccountMenu
               displayName={displayName}
               email={email}
+              avatar={avatar}
               signOutAction={signOutAction}
             />
           </div>

@@ -6,6 +6,7 @@ import { AppHeader } from "@/components/shared/app-header";
 import { Button } from "@/components/ui/button";
 import { acceptCircleInvitationAction } from "@/features/circles/actions";
 import { invitationTokenSchema } from "@/features/circles/schemas";
+import { getCurrentUserProfileSummary } from "@/features/profile/display-name";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
@@ -57,22 +58,24 @@ export default async function JoinCirclePage({
 
   if (!invitation) return <InvalidInvitation />;
 
-  const { data: currentMembership } = await supabase
-    .from("circle_members")
-    .select("user_id")
-    .eq("circle_id", invitation.circle_id)
-    .eq("user_id", user.id)
-    .maybeSingle();
-  const { error: acceptError } = await searchParams;
-  const username = user.user_metadata.username;
-  const displayName =
-    typeof username === "string"
-      ? username
-      : (user.email?.split("@")[0] ?? "friend");
+  const [
+    { data: currentMembership },
+    { displayName, avatar },
+    { error: acceptError },
+  ] = await Promise.all([
+    supabase
+      .from("circle_members")
+      .select("user_id")
+      .eq("circle_id", invitation.circle_id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    getCurrentUserProfileSummary(supabase, user.id, user.email),
+    searchParams,
+  ]);
 
   return (
     <main className="sc-shell min-h-screen">
-      <AppHeader displayName={displayName} email={user.email} />
+      <AppHeader displayName={displayName} email={user.email} avatar={avatar} />
       <section className="sc-fade-up mx-auto flex min-h-[calc(100vh-64px)] max-w-[640px] flex-col justify-center py-8">
         <Link
           href="/dashboard"

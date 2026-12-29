@@ -110,6 +110,8 @@ function safeRevalidateProfileRoutes() {
   try {
     revalidatePath("/profile");
     revalidatePath("/dashboard");
+    revalidatePath("/circles/[circleId]", "page");
+    revalidatePath("/circles/new");
   } catch (error) {
     console.error("Failed to revalidate profile routes", {
       name: error instanceof Error ? error.name : "UnknownError",

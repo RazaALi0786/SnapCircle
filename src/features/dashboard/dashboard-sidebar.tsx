@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Circle, Images, LayoutGrid, LogOut, Plus, User } from "lucide-react";
+import { UserAvatar } from "@/features/profile/avatar";
+import type { ResolvedUserAvatar } from "@/features/profile/schemas";
 
 export type SidebarCircleLink = {
   id: string;
@@ -13,6 +15,7 @@ export type SidebarCircleLink = {
 type DashboardSidebarProps = {
   displayName: string;
   email?: string;
+  avatar?: ResolvedUserAvatar;
   circles: SidebarCircleLink[];
   signOutAction: () => void | Promise<void>;
   onNavigate?: () => void;
@@ -21,6 +24,7 @@ type DashboardSidebarProps = {
 export function DashboardSidebar({
   displayName,
   email,
+  avatar,
   circles,
   signOutAction,
   onNavigate,
@@ -28,7 +32,6 @@ export function DashboardSidebar({
   const pathname = usePathname();
   const isDashboardActive = pathname === "/dashboard";
   const isProfileActive = pathname === "/profile";
-  const userInitial = displayName.slice(0, 1).toUpperCase();
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-[var(--sidebar)] text-[var(--sidebar-foreground)]">
@@ -156,12 +159,14 @@ export function DashboardSidebar({
 
       <div className="border-line/80 shrink-0 border-t px-3 py-3">
         <div className="flex items-center gap-2.5 px-2 pb-2">
-          <span
-            aria-hidden="true"
-            className="text-ink grid size-8 shrink-0 place-items-center rounded-full bg-[#e6e7dc] text-xs font-semibold"
-          >
-            {userInitial}
-          </span>
+          <UserAvatar
+            displayName={displayName}
+            avatarType={avatar?.avatarType}
+            avatarPresetId={avatar?.avatarPresetId}
+            customImageUrl={avatar?.customImageUrl}
+            size="md"
+            decorative
+          />
           <div className="min-w-0 flex-1">
             <p className="text-ink truncate text-sm font-medium leading-tight">
               {displayName}

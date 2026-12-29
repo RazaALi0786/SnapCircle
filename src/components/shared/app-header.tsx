@@ -2,13 +2,15 @@ import Link from "next/link";
 import { Circle } from "lucide-react";
 import { AccountMenu } from "@/components/shared/account-menu";
 import { signOutAction } from "@/features/auth/actions";
+import type { ResolvedUserAvatar } from "@/features/profile/schemas";
 
 type AppHeaderProps = {
   displayName: string;
   email?: string;
+  avatar?: ResolvedUserAvatar;
 };
 
-export function AppHeader({ displayName, email }: AppHeaderProps) {
+export function AppHeader({ displayName, email, avatar }: AppHeaderProps) {
   return (
     <header className="border-line/80 bg-canvas/90 sticky top-0 z-30 -mx-4 flex h-16 items-center justify-between border-b px-4 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
       <Link
@@ -30,6 +32,7 @@ export function AppHeader({ displayName, email }: AppHeaderProps) {
       <AccountMenu
         displayName={displayName}
         email={email}
+        avatar={avatar}
         signOutAction={signOutAction}
       />
     </header>

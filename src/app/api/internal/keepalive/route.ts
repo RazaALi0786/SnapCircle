@@ -56,8 +56,10 @@ function isNonTransientPostgrestCode(code?: string): boolean {
   if (!code) return false;
   return (
     code === "42501" ||
+    code === "42883" ||
     code === "42P01" ||
     code === "PGRST106" ||
+    code === "PGRST202" ||
     code === "PGRST205" ||
     code === "PGRST301" ||
     code === "PGRST302"
@@ -79,20 +81,25 @@ async function pingDatabase(
   }, QUERY_TIMEOUT_MS);
 
   try {
-    const { error } = await admin
-      .from("circles")
-      .select("id")
-      .limit(1)
+    const { data, error } = await admin
+      .rpc("keepalive_ping")
       .abortSignal(controller.signal);
 
     if (error) {
       const transient = !isNonTransientPostgrestCode(error.code);
-      console.warn("Supabase keepalive query returned an error", {
+      console.warn("Supabase keepalive ping returned an error", {
         stage: "keepalive_ping",
         code: error.code,
         transient,
       });
       return { ok: false, transient };
+    }
+
+    if (data !== true) {
+      console.warn("Supabase keepalive ping returned an unexpected value", {
+        stage: "keepalive_ping",
+      });
+      return { ok: false, transient: false };
     }
 
     return { ok: true, transient: false };

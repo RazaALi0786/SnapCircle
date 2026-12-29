@@ -1,80 +1,90 @@
 # SnapCircle
 
-Private photo and video sharing for the people you share life with. The app includes Supabase email/password authentication, circle management, private invitation links, and member-only original-media uploads. Full gallery browsing remains out of scope.
+SnapCircle is a private photo and video journal for invited groups. Create a circle,
+share an expiring invitation, and browse memories together. Members can upload
+originals, play supported videos and download files. Owners manage membership,
+circle avatars, gallery order and deletion.
 
-## Requirements
+The orbital dashboard separates owned and joined circles and shows recent activity.
+Profiles support username changes and preset or uploaded avatars. Email sign-in,
+confirmation and password recovery use Supabase Auth.
 
-- Node.js 20.9 or newer
-- npm
-- A Supabase project
+## Local setup
 
-## Supabase setup
+Use **Node.js 24.x** and npm on a supported 64-bit platform. Node 22.x from
+22.13.0 also satisfies the development toolchain's engine requirements.
+The [lockfile](package-lock.json) pins Next.js 16.5.3 and Sharp 0.35.6, which
+allow Node 20.9, but Supabase JS 2.121.0 and file-type 22.4.0 require at least 22. The locked eslint-visitor-keys requires `^22.13.0` or `>=24` on those newer lines.
 
-1. Create a project in the Supabase dashboard.
-2. Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` plus either `NEXT_PUBLIC_SUPABASE_ANON_KEY` or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from the project's API settings. These are public client credentials; never put a service-role key in a `NEXT_PUBLIC_` variable.
-3. If Phase 1's schema is not already applied, run `supabase/migrations/202612270001_initial_schema.sql` first. Then run migrations 002 through 005 in order in the Supabase SQL Editor. Migration 003 fixes the owner-only invitation list RPC, migration 004 adds expiry to the authenticated invitation preview, and migration 005 creates the private media bucket/table/policies and quota RPCs. If migration 005 was already applied with the TUS upload-policy error, run `supabase/migrations/202612270006_fix_tus_upload_policy.sql`. Do not rerun an already-applied migration.
-4. In Authentication settings, enable the Email provider and set the site URL to `http://localhost:3000`. Add `http://localhost:3000/**` to the redirect allow list for local development so confirmation emails can return to `/auth/callback`; add the equivalent callback path for your production origin.
-5. Restart the Next.js dev server after changing `.env.local`.
+1. Use an approved development Supabase project with email authentication enabled.
+   Confirm its schema, RPCs, private buckets and policies against the
+   [migration inventory](docs/PROJECT_CONTEXT.md#database-history). For a new
+   environment, review the full sequence in timestamp order before an approved
+   setup. Never replay the sequence blindly on an existing database.
+2. Configure the Auth site URL for the target environment. Allow the app's
+   `/auth/callback` redirects, including the `next` query for invitations and
+   password recovery. For local development the default origin is
+   `http://localhost:3000`. Configure deployed origins separately.
+3. Create an ignored `.env.local` using the placeholders below. Fill in only the
+   settings for the features you need. Restart the dev server after changes.
+4. In a fresh checkout, run `npm ci` and then `npm run dev`. Open the local origin.
+   Use a separate checkout for concurrent development.
 
-The signup form passes the username as auth metadata. A database trigger creates the matching profile row, including when email confirmation is enabled. No service-role key is used by this app. Set `NEXT_PUBLIC_SITE_URL` to the canonical app origin in production if your reverse proxy does not send a same-origin `Origin` header; local development falls back to the request origin.
+## Environment
 
-Migration 005 creates the private `circle-media` bucket. The default project-wide media limit is 1 GiB. To configure it, run this as a project administrator in the SQL Editor:
+Replace placeholders locally or in the deployment's environment settings.
+Choose **one** public Supabase key. The client checks the anon key first.
 
-```sql
-update private.media_storage_limits
-set max_total_bytes = 5368709120
-where singleton = true;
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=<project-url>
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key>
+# NEXT_PUBLIC_SUPABASE_ANON_KEY=<alternative-anon-key>
+NEXT_PUBLIC_SITE_URL=<canonical-app-origin>
+
+SUPABASE_SERVICE_ROLE_KEY=<server-only-service-role-key>
+CRON_SECRET=<dedicated-keepalive-secret>
+DERIVATIVE_CRON_SECRET=<dedicated-derivative-worker-secret>
 ```
 
-That example sets a 5 GiB application limit. Keep it at or below the actual quota for your Supabase plan. No service-role key or additional environment variable is required by the upload client.
+- The public project URL and one public key enable user-scoped Supabase requests.
+  `NEXT_PUBLIC_SITE_URL` supplies the invitation origin. Production avatar and
+  derivative triggers require a matching canonical HTTPS origin. Local loopback
+  testing also supports HTTP. Keep preview and production origins distinct.
+- The service-role key is server-only. Privileged avatar operations, derivative
+  processing and keepalive depend on it. Never prefix it with `NEXT_PUBLIC_`.
+- The internal endpoints use separate bearer secrets of at least 32 characters
+  each after trimming. Configure only the jobs you operate. Keep all real values
+  out of version control, logs and issue reports. Next.js sets `NODE_ENV`.
 
-## Install and run
+## Development commands
 
-```bash
-npm install
-npm run dev
-```
+Use the existing [npm scripts](package.json) from the repository root.
 
-Open `http://localhost:3000`.
+| Command                | Purpose                                            |
+| ---------------------- | -------------------------------------------------- |
+| `npm run dev`          | Start Next.js development mode                     |
+| `npm run typecheck`    | Check TypeScript without emitting application code |
+| `npm run lint`         | Run ESLint                                         |
+| `npm run format:check` | Check formatting with Prettier                     |
+| `npm run format`       | Rewrite formatting across the repository           |
+| `npm run build`        | Create a production build                          |
+| `npm run start`        | Serve an existing production build                 |
 
-Useful checks:
+Follow [AGENTS.md](AGENTS.md) for task ownership, branch protection and
+scope-appropriate checks. There is no npm test script. Review the exact diff
+and use approved accounts for runtime checks.
 
-```bash
-npm run lint
-npm run typecheck
-npm run format:check
-npm run build
-```
+## Quick smoke test
 
-## Authentication smoke test
+1. Sign up, confirm email if required, sign in and edit the profile. Sign out
+   and verify that a private dashboard requires authentication. Try recovery
+   with a test mailbox and sign back in with the new password.
+2. Create a circle in one browser profile. Join from another with an invitation.
+   Check both dashboard groups and confirm owner controls are restricted.
+3. Upload a small image, open it in the viewer and download the original.
+   Refresh both sessions. Remove the test member and check that new private
+   requests are denied.
 
-1. Visit `/signup`, create an account, and confirm the email if the project requires confirmation.
-2. Sign in at `/login`; a valid session opens `/dashboard` and persists in Supabase-managed cookies.
-3. Open `/dashboard` in a private/incognito window; it should redirect to `/login`.
-4. Use the profile menu to log out; visiting `/dashboard` again should redirect to `/login`.
-5. While signed in, `/login` and `/signup` should redirect to `/dashboard`.
-6. In the SQL Editor, confirm a `profiles` row was created for the new auth user.
-
-## Phase 2 manual verification
-
-Apply migration `202612270002_circle_management.sql` before testing these flows. Use two distinct confirmed Supabase accounts in separate browser profiles:
-
-1. Sign in as account A and create a circle. Confirm it appears on the dashboard with one owner member and an exact member count.
-2. Open the circle detail page as account A. Generate a 24-hour invitation and copy the link.
-3. Open the link in account B's browser profile, sign in if prompted, accept it, and confirm the circle opens with account B listed as a member.
-4. As account B, verify the member list is visible but invite, edit, delete, and remove controls are absent. Try opening a different circle's URL directly; it should return not found.
-5. As account A, create and revoke another invitation. Open the revoked link in account B; it should be rejected. To test expiry, generate a one-hour link and set its `expires_at` to a past time in a controlled development database before accepting it.
-6. As account A, remove account B and verify account B can no longer open the circle. Attempting to remove the owner should be rejected by the database RPC.
-
-## Phase 3 media upload verification
-
-Apply migration `202612270005_media_uploads.sql` after migrations 001–004. Use separate browser profiles for a circle member and a non-member:
-
-1. As a member, open a circle and expand **Upload Photos & Videos**. Add a valid JPEG, PNG, WebP/HEIC, MP4, MOV, or WebM, confirm its preview/name/size, then upload and observe per-file and overall progress.
-2. Try a renamed text file, a file over the image/video limit, and 21 files in one batch. They should be rejected before upload. HEIC previews depend on browser decoding support; both the browser and completion action inspect file signatures, and the server reads only a bounded prefix.
-3. Upload a video larger than 6 MiB, interrupt the network, restore it, and retry. TUS should resume when the browser retains the upload fingerprint. Cancel another upload and verify it is marked failed and can be retried.
-4. As a non-member, try uploading through the app and directly to Storage with a forged circle path. Reservation authorization and the Storage RLS policy should reject it. Try a forged size/MIME against an existing reservation; the Storage object insert must not match the reserved metadata.
-5. In a development project only, set `max_total_bytes` to a small value below remaining project usage and confirm the next reservation is rejected. Restore the intended quota afterward.
-6. Confirm a successful file has a `media` row with the authenticated uploader, exact size, generated path, and `completed` status. Confirm a second user who is not a circle member cannot read the object or media metadata.
-
-The initial UI reports uploads and counts but does not browse/download completed media. Full gallery browsing, playback, comments, reactions, and server-side malware scanning are not implemented.
+See the [roadmap](docs/ROADMAP.md) for deeper test cases and open risks,
+[project context](docs/PROJECT_CONTEXT.md) for system behavior and deployment
+evidence, and the [UI guide](docs/UI_WIREFRAME.md) for responsive layouts.

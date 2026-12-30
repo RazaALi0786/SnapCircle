@@ -2,7 +2,8 @@ export type MasonryMeasurable = {
   id: string;
   width: number | null;
   height: number | null;
-  signedUrl: string | null;
+  thumbnailUrl: string | null;
+  media_type: "image" | "video";
 };
 
 export type MasonryEntry<T extends MasonryMeasurable> = {
@@ -70,7 +71,7 @@ export function estimateMasonryCardHeight(
     item.height > 0;
 
   let mediaHeight: number;
-  if (!item.signedUrl) {
+  if (item.media_type === "image" && !item.thumbnailUrl) {
     const ratioHeight = hasMetadataDims
       ? safeColumnWidth * (item.height! / item.width!)
       : MASONRY_UNAVAILABLE_MIN_HEIGHT_PX;

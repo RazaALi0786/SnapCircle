@@ -34,6 +34,7 @@ import {
 } from "@/features/media/actions";
 import type {
   GalleryCursor,
+  GalleryPageItem,
   GallerySortMode,
 } from "@/features/media/gallery-data";
 import { GalleryImage } from "@/features/media/gallery-image";
@@ -44,17 +45,43 @@ import {
   getMasonryMaxWidthClass,
 } from "@/features/media/masonry";
 
-export type GalleryViewerItem = {
-  id: string;
-  original_filename: string;
-  media_type: "image" | "video";
-  width: number | null;
-  height: number | null;
-  display_order: number | null;
-  created_at: string;
-  uploaderName: string;
-  signedUrl: string | null;
-};
+export type GalleryViewerItem = GalleryPageItem;
+
+function imageMessage(item: GalleryViewerItem) {
+  switch (item.derivativeStatus) {
+    case "pending":
+    case "processing":
+      return "Preparing preview...";
+    case "unsupported":
+      return "Preview not supported";
+    case "failed":
+      return "Preview processing failed";
+    default:
+      return "Preview unavailable";
+  }
+}
+
+function VideoPlayer({ item }: { item: GalleryViewerItem }) {
+  const [play, setPlay] = useState(false);
+  if (!item.videoUrl) return <p role="status">Video unavailable</p>;
+  if (!play) {
+    return (
+      <Button type="button" onClick={() => setPlay(true)}>
+        <Play aria-hidden="true" /> Play video
+      </Button>
+    );
+  }
+  return (
+    <video
+      src={item.videoUrl}
+      controls
+      autoPlay
+      playsInline
+      aria-label={item.original_filename}
+      className="block h-auto max-h-[72vh] w-auto max-w-full rounded-[3px] bg-black shadow-[0_24px_80px_rgba(0,0,0,0.5)]"
+    />
+  );
+}
 
 type SortMode = GallerySortMode;
 
@@ -131,9 +158,7 @@ function sortCustom(items: GalleryViewerItem[]) {
       return a.display_order! - b.display_order!;
     }
     if (aHas !== bHas) return aHas ? -1 : 1;
-    return (
-      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    );
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
   });
 }
 
@@ -424,7 +449,9 @@ export function GalleryViewer({
       ? Math.min(visibleItems.length, activeIndex + FILMSTRIP_RADIUS + 1)
       : 0;
   const filmstripItems =
-    activeIndex !== null ? visibleItems.slice(filmstripStart, filmstripEnd) : [];
+    activeIndex !== null
+      ? visibleItems.slice(filmstripStart, filmstripEnd)
+      : [];
   const hiddenBeforeCount = filmstripStart;
   const hiddenAfterCount = Math.max(0, visibleItems.length - filmstripEnd);
 
@@ -437,7 +464,12 @@ export function GalleryViewer({
     : `${visibleItems.length} ${visibleItems.length === 1 ? "memory" : "memories"}`;
 
   async function handleChangeSortMode(targetMode: SortMode) {
-    if (isArranging || isSwitchingSort || isLoadingMore || targetMode === sortMode) {
+    if (
+      isArranging ||
+      isSwitchingSort ||
+      isLoadingMore ||
+      targetMode === sortMode
+    ) {
       return;
     }
     setLoadMoreError(null);
@@ -474,7 +506,13 @@ export function GalleryViewer({
   }
 
   async function handleLoadMore() {
-    if (!hasMore || !nextCursor || isLoadingMore || isSwitchingSort || isArranging) {
+    if (
+      !hasMore ||
+      !nextCursor ||
+      isLoadingMore ||
+      isSwitchingSort ||
+      isArranging
+    ) {
       return;
     }
     setIsLoadingMore(true);
@@ -953,7 +991,7 @@ export function GalleryViewer({
                 onClick={() => void handleChangeSortMode("recent")}
                 className={`cursor-pointer rounded-full px-3 py-1 font-medium transition-colors disabled:opacity-55 ${
                   sortMode === "recent"
-                    ? "bg-[#fffefa] text-ink shadow-xs"
+                    ? "text-ink bg-[#fffefa] shadow-xs"
                     : "text-soft-ink hover:text-ink"
                 }`}
               >
@@ -966,7 +1004,7 @@ export function GalleryViewer({
                 onClick={() => void handleChangeSortMode("custom")}
                 className={`cursor-pointer rounded-full px-3 py-1 font-medium transition-colors disabled:opacity-55 ${
                   sortMode === "custom"
-                    ? "bg-[#fffefa] text-ink shadow-xs"
+                    ? "text-ink bg-[#fffefa] shadow-xs"
                     : "text-soft-ink hover:text-ink"
                 }`}
               >
@@ -985,12 +1023,10 @@ export function GalleryViewer({
                 size="sm"
                 disabled={hasMore || isLoadingMore || isSwitchingSort}
                 title={
-                  hasMore
-                    ? "Load all memories before reordering"
-                    : undefined
+                  hasMore ? "Load all memories before reordering" : undefined
                 }
                 onClick={enterArrangeMode}
-                className="border-line/90 bg-[#fffefa]/80 hover:bg-[#fffefa] h-8 rounded-full px-3.5 text-xs"
+                className="border-line/90 h-8 rounded-full bg-[#fffefa]/80 px-3.5 text-xs hover:bg-[#fffefa]"
               >
                 <GripVertical aria-hidden="true" className="size-3.5" />
                 {hasMore ? "Load all to reorder" : "Reorder"}
@@ -1034,7 +1070,7 @@ export function GalleryViewer({
       </p>
 
       {isArranging && (
-        <div className="border-olive/25 bg-[#eff0e7]/80 text-ink mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-xs">
+        <div className="border-olive/25 text-ink mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-[#eff0e7]/80 px-3.5 py-2.5 text-xs">
           <span className="inline-flex items-start gap-2 sm:items-center">
             <GripVertical
               aria-hidden="true"
@@ -1053,7 +1089,7 @@ export function GalleryViewer({
       )}
 
       {!orderingAvailable && canReorder && (
-        <p className="border-line bg-[#f1f0e8]/70 text-soft-ink mb-4 rounded-lg border px-3.5 py-2 text-xs">
+        <p className="border-line text-soft-ink mb-4 rounded-lg border bg-[#f1f0e8]/70 px-3.5 py-2 text-xs">
           Custom ordering will be available once the latest gallery ordering
           migration is applied.
         </p>
@@ -1120,7 +1156,6 @@ export function GalleryViewer({
                 : measuredVideoRatio
                   ? String(measuredVideoRatio)
                   : undefined;
-              const canOpen = Boolean(item.signedUrl);
               const isDragged = isArranging && draggedId === item.id;
               const isDropTarget =
                 isArranging && dragOverId === item.id && draggedId !== item.id;
@@ -1184,105 +1219,81 @@ export function GalleryViewer({
                 >
                   <figure className="group">
                     <div className="relative">
-                      {canOpen ? (
-                        <button
-                          ref={(node) => {
-                            if (node) {
-                              triggerRefs.current.set(item.id, node);
-                            } else {
-                              triggerRefs.current.delete(item.id);
-                            }
-                          }}
-                          type="button"
-                          disabled={isArranging}
-                          onClick={() => openLightbox(logicalIndex)}
-                          aria-label={`View ${item.original_filename}, uploaded by ${item.uploaderName} on ${formatShortDate(
-                            item.created_at,
-                          )}${item.media_type === "video" ? " (video)" : ""}`}
-                          className={`focus-visible:ring-olive/45 relative block w-full overflow-hidden rounded-[4px] text-left outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f7f6f1] ${
-                            isArranging
-                              ? "pointer-events-none select-none"
-                              : "cursor-zoom-in active:scale-[0.992]"
-                          }`}
-                        >
-                          {item.media_type === "image" ? (
-                            <GalleryImage
-                              src={item.signedUrl!}
-                              alt={item.original_filename}
-                              width={item.width}
-                              height={item.height}
-                              priority={logicalIndex < 4}
-                              onNaturalDimensions={
-                                hasDimensions
-                                  ? undefined
-                                  : (naturalWidth, naturalHeight) =>
-                                      recordNaturalAspectRatio(
-                                        item.id,
-                                        naturalWidth,
-                                        naturalHeight,
-                                      )
-                              }
-                            />
-                          ) : (
-                            <div
-                              className="sc-media-frame relative overflow-hidden rounded-[4px] bg-[#1e201c]"
-                              style={{
-                                aspectRatio: videoAspectRatio ?? "4 / 3",
-                              }}
-                            >
-                              <video
-                                src={item.signedUrl!}
-                                preload="none"
-                                muted
-                                playsInline
-                                aria-hidden="true"
-                                className="block h-full w-full object-cover"
-                              />
-                              <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
-                                <Play aria-hidden="true" className="size-2.5" />
-                                Video
-                              </span>
-                            </div>
-                          )}
-
-                          {!isArranging && (
-                            <span
-                              aria-hidden="true"
-                              className="pointer-events-none absolute top-2 right-2 z-[2] hidden size-7 place-items-center rounded-full bg-black/50 text-white opacity-0 backdrop-blur-sm transition-opacity duration-200 sm:grid sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100"
-                            >
-                              <Maximize2 className="size-3.5" />
-                            </span>
-                          )}
-                        </button>
-                      ) : (
-                        <div
-                          className="text-soft-ink flex min-h-32 w-full flex-col items-center justify-center gap-2 rounded-[4px] bg-[#eae8df] px-3 py-6 text-center text-xs"
-                          style={
-                            hasDimensions
-                              ? { aspectRatio: `${item.width} / ${item.height}` }
-                              : undefined
+                      <button
+                        ref={(node) => {
+                          if (node) {
+                            triggerRefs.current.set(item.id, node);
+                          } else {
+                            triggerRefs.current.delete(item.id);
                           }
-                        >
-                          <span>Unavailable</span>
-                          {canDelete && !isArranging && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={isDeleting}
-                              onClick={(event) =>
-                                openConfirmDelete(item, event.currentTarget)
-                              }
-                              aria-label={`Delete unavailable media ${item.original_filename}`}
-                              className="border-destructive/25 bg-[#fffefa]/90 text-destructive hover:bg-destructive/10 h-7 rounded-full px-3 text-[11px]"
-                            >
-                              <Trash2 aria-hidden="true" className="size-3" />
-                              Delete
-                            </Button>
-                          )}
-                        </div>
-                      )}
+                        }}
+                        type="button"
+                        disabled={isArranging}
+                        onClick={() => openLightbox(logicalIndex)}
+                        aria-label={`View ${item.original_filename}, uploaded by ${item.uploaderName} on ${formatShortDate(
+                          item.created_at,
+                        )}${item.media_type === "video" ? " (video)" : ""}`}
+                        className={`focus-visible:ring-olive/45 relative block w-full overflow-hidden rounded-[4px] text-left outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f7f6f1] ${
+                          isArranging
+                            ? "pointer-events-none select-none"
+                            : "cursor-zoom-in active:scale-[0.992]"
+                        }`}
+                      >
+                        {item.media_type === "image" && item.thumbnailUrl ? (
+                          <GalleryImage
+                            key={item.thumbnailUrl}
+                            src={item.thumbnailUrl}
+                            alt={item.original_filename}
+                            width={item.width}
+                            height={item.height}
+                            priority={logicalIndex < 4}
+                            onNaturalDimensions={
+                              hasDimensions
+                                ? undefined
+                                : (naturalWidth, naturalHeight) =>
+                                    recordNaturalAspectRatio(
+                                      item.id,
+                                      naturalWidth,
+                                      naturalHeight,
+                                    )
+                            }
+                          />
+                        ) : item.media_type === "image" ? (
+                          <span
+                            className="text-soft-ink flex min-h-32 w-full items-center justify-center bg-[#eae8df] px-3 text-center text-xs"
+                            style={
+                              hasDimensions
+                                ? {
+                                    aspectRatio: `${item.width} / ${item.height}`,
+                                  }
+                                : undefined
+                            }
+                          >
+                            {imageMessage(item)}
+                          </span>
+                        ) : (
+                          <div
+                            className="sc-media-frame relative overflow-hidden rounded-[4px] bg-[#1e201c]"
+                            style={{
+                              aspectRatio: videoAspectRatio ?? "4 / 3",
+                            }}
+                          >
+                            <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
+                              <Play aria-hidden="true" className="size-2.5" />
+                              Video
+                            </span>
+                          </div>
+                        )}
 
+                        {!isArranging && (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-2 right-2 z-[2] hidden size-7 place-items-center rounded-full bg-black/50 text-white opacity-0 backdrop-blur-sm transition-opacity duration-200 sm:grid sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100"
+                          >
+                            <Maximize2 className="size-3.5" />
+                          </span>
+                        )}
+                      </button>
                       {isDropTarget && (
                         <span
                           aria-hidden="true"
@@ -1390,7 +1401,7 @@ export function GalleryViewer({
               size="lg"
               disabled={isLoadingMore || isSwitchingSort}
               onClick={() => void handleLoadMore()}
-              className="border-line/90 bg-[#fffefa]/85 hover:bg-[#fffefa] h-10 rounded-full px-6 text-xs font-medium"
+              className="border-line/90 h-10 rounded-full bg-[#fffefa]/85 px-6 text-xs font-medium hover:bg-[#fffefa]"
             >
               {isLoadingMore && (
                 <LoaderCircle
@@ -1404,7 +1415,7 @@ export function GalleryViewer({
         </div>
       )}
 
-      {activeItem && activeItem.signedUrl && activeIndex !== null && (
+      {activeItem && activeIndex !== null && (
         <div
           ref={dialogRef}
           role="dialog"
@@ -1530,9 +1541,9 @@ export function GalleryViewer({
               key={activeItem.id}
               className={`${transitionClass} flex max-h-full max-w-full items-center justify-center`}
             >
-              {activeItem.media_type === "image" ? (
+              {activeItem.media_type === "image" && activeItem.previewUrl ? (
                 <Image
-                  src={activeItem.signedUrl}
+                  src={activeItem.previewUrl}
                   alt={activeItem.original_filename}
                   width={activeItem.width ?? 1600}
                   height={activeItem.height ?? 1200}
@@ -1541,17 +1552,13 @@ export function GalleryViewer({
                     visibleItems.length > 1 ? "max-h-[72vh]" : "max-h-[82vh]"
                   }`}
                 />
+              ) : activeItem.media_type === "video" ? (
+                <VideoPlayer item={activeItem} />
               ) : (
-                <video
-                  src={activeItem.signedUrl}
-                  controls
-                  autoPlay
-                  playsInline
-                  aria-label={activeItem.original_filename}
-                  className={`block h-auto w-auto max-w-full rounded-[3px] bg-black shadow-[0_24px_80px_rgba(0,0,0,0.5)] ${
-                    visibleItems.length > 1 ? "max-h-[72vh]" : "max-h-[82vh]"
-                  }`}
-                />
+                <p role="status" className="text-center text-sm text-white">
+                  {imageMessage(activeItem)}. You can still download the
+                  original.
+                </p>
               )}
             </div>
 
@@ -1605,10 +1612,10 @@ export function GalleryViewer({
                           : "opacity-45 hover:opacity-80"
                       }`}
                     >
-                      {item.signedUrl ? (
-                        item.media_type === "image" ? (
+                      {item.thumbnailUrl || item.media_type === "video" ? (
+                        item.thumbnailUrl ? (
                           <Image
-                            src={item.signedUrl}
+                            src={item.thumbnailUrl}
                             alt=""
                             fill
                             unoptimized
@@ -1639,7 +1646,6 @@ export function GalleryViewer({
               </div>
             </div>
           )}
-
         </div>
       )}
 
@@ -1674,9 +1680,9 @@ export function GalleryViewer({
                     id={confirmDescriptionId}
                     className="text-soft-ink mt-1.5 text-sm leading-5"
                   >
-                    {confirmDeleteItem.signedUrl
-                      ? "This permanently removes the file from private storage and this circle's journal, freeing its storage quota. This cannot be undone."
-                      : "This file is unavailable in storage. Removing this record permanently clears it from this circle's journal and frees its storage quota. This cannot be undone."}
+                    This permanently removes the file from private storage and
+                    this circle&apos;s journal, freeing its storage quota. This
+                    cannot be undone.
                   </p>
                 </div>
               </div>

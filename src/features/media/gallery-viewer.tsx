@@ -30,6 +30,7 @@ import {
   deleteMediaAction,
   getOriginalDownloadUrlAction,
   loadCircleGalleryPageAction,
+  renewGalleryUrlAction,
   saveMediaOrderAction,
 } from "@/features/media/actions";
 import type {
@@ -53,15 +54,21 @@ function imageMessage(item: GalleryViewerItem) {
     case "processing":
       return "Preparing preview...";
     case "unsupported":
-      return "Preview not supported";
+      return "Preview not supported.";
     case "failed":
-      return "Preview processing failed";
+      return "Preview processing failed.";
     default:
-      return "Preview unavailable";
+      return "Preview unavailable.";
   }
 }
 
-function VideoPlayer({ item }: { item: GalleryViewerItem }) {
+function VideoPlayer({
+  item,
+  onError,
+}: {
+  item: GalleryViewerItem;
+  onError: () => void;
+}) {
   const [play, setPlay] = useState(false);
   if (!item.videoUrl) return <p role="status">Video unavailable</p>;
   if (!play) {
@@ -74,6 +81,7 @@ function VideoPlayer({ item }: { item: GalleryViewerItem }) {
   return (
     <video
       src={item.videoUrl}
+      onError={onError}
       controls
       autoPlay
       playsInline
@@ -187,6 +195,41 @@ export function GalleryViewer({
   const router = useRouter();
   const [prevInitialItems, setPrevInitialItems] = useState(items);
   const [loadedItems, setLoadedItems] = useState<GalleryViewerItem[]>(items);
+  const renewals = useRef(new Map<string, "pending" | "done">());
+
+  // One authenticated renewal per item and variant per mounted gallery.
+  // Grid and filmstrip can report the same failure concurrently.
+  async function recoverUrl(
+    item: GalleryViewerItem,
+    variant: "thumbnail" | "preview" | "video",
+  ) {
+    const key = item.id + ":" + variant;
+    const field = `${variant}Url` as const;
+    const previous = item[field];
+    const state = renewals.current.get(key);
+    if (state === "pending") return;
+
+    let url: string | null = null;
+    if (!state) {
+      renewals.current.set(key, "pending");
+      try {
+        url = await renewGalleryUrlAction(item.id, variant);
+      } catch {
+        // Keep the original download control available on network failure.
+      } finally {
+        renewals.current.set(key, "done");
+      }
+    }
+    // A late response must not replace newer data after sorting or refresh.
+    setLoadedItems((current) =>
+      current.map((entry) =>
+        entry.id === item.id && entry[field] === previous
+          ? { ...entry, [field]: url === previous ? null : url }
+          : entry,
+      ),
+    );
+  }
+
   const [loadedSortMode, setLoadedSortMode] =
     useState<SortMode>(initialSortMode);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -1243,6 +1286,7 @@ export function GalleryViewer({
                           <GalleryImage
                             key={item.thumbnailUrl}
                             src={item.thumbnailUrl}
+                            onError={() => void recoverUrl(item, "thumbnail")}
                             alt={item.original_filename}
                             width={item.width}
                             height={item.height}
@@ -1544,6 +1588,7 @@ export function GalleryViewer({
               {activeItem.media_type === "image" && activeItem.previewUrl ? (
                 <Image
                   src={activeItem.previewUrl}
+                  onError={() => void recoverUrl(activeItem, "preview")}
                   alt={activeItem.original_filename}
                   width={activeItem.width ?? 1600}
                   height={activeItem.height ?? 1200}
@@ -1553,10 +1598,13 @@ export function GalleryViewer({
                   }`}
                 />
               ) : activeItem.media_type === "video" ? (
-                <VideoPlayer item={activeItem} />
+                <VideoPlayer
+                  item={activeItem}
+                  onError={() => void recoverUrl(activeItem, "video")}
+                />
               ) : (
                 <p role="status" className="text-center text-sm text-white">
-                  {imageMessage(activeItem)}. You can still download the
+                  {imageMessage(activeItem)} You can still download the
                   original.
                 </p>
               )}
@@ -1616,6 +1664,7 @@ export function GalleryViewer({
                         item.thumbnailUrl ? (
                           <Image
                             src={item.thumbnailUrl}
+                            onError={() => void recoverUrl(item, "thumbnail")}
                             alt=""
                             fill
                             unoptimized

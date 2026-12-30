@@ -59,6 +59,7 @@ type UploadItem = {
   mediaId?: string;
   storagePath?: string;
   uploadedToStorage?: boolean;
+  previewNotice?: string;
   error?: string;
 };
 
@@ -203,6 +204,8 @@ export function MediaUploader({
   const activeUploads = useRef(new Map<string, TusUpload>());
   const cancelledUploads = useRef(new Set<string>());
   const triggeredDerivatives = useRef(new Set<string>());
+  const outstandingPreviews = useRef(0);
+  const activeUploadRuns = useRef(0);
 
   useEffect(() => {
     const uploads = activeUploads.current;
@@ -326,25 +329,46 @@ export function MediaUploader({
     });
   }
 
-  function triggerImageDerivatives(
-    mediaId: string,
-    mediaType: "image" | "video",
-  ) {
-    if (mediaType !== "image") return;
-    const normalizedId = mediaId.toLowerCase();
-    if (triggeredDerivatives.current.has(normalizedId)) return;
-    triggeredDerivatives.current.add(normalizedId);
+  async function triggerImageDerivatives(mediaId: string, item: UploadItem) {
+    if (item.mediaType !== "image") return;
+    const id = mediaId.toLowerCase();
+    if (triggeredDerivatives.current.has(id)) return;
+    triggeredDerivatives.current.add(id);
 
+    outstandingPreviews.current++;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 60_000);
+    let notice: string | undefined;
     try {
-      void fetch(`/api/media/${encodeURIComponent(normalizedId)}/derivatives`, {
-        method: "POST",
-        keepalive: true,
-        credentials: "same-origin",
-      }).catch(() => {
-        // Best-effort fast path only; the background worker handles retries.
-      });
+      const response = await fetch(
+        `/api/media/${encodeURIComponent(id)}/derivatives`,
+        {
+          method: "POST",
+          keepalive: true,
+          credentials: "same-origin",
+          redirect: "error",
+          signal: controller.signal,
+        },
+      );
+      const result = await response.json();
+      if (result.status === "unsupported") {
+        notice = "Preview not supported. Your original was saved.";
+      } else if (!response.ok || !result.ok || result.status === "failed") {
+        notice = "Preview unavailable. Your original was saved.";
+      } else if (result.status !== "ready") {
+        notice = "Preview still processing. Refresh later to check.";
+      }
     } catch {
-      // Never let a derivative trigger error affect upload completion.
+      notice = "Could not confirm preview status. Your original was saved.";
+    } finally {
+      window.clearTimeout(timeout);
+      updateItem(item.key, { previewNotice: notice });
+      outstandingPreviews.current--;
+      // A running batch refreshes on completion. If processing finishes later,
+      // coalesce the remaining responses into one follow-up gallery refresh.
+      if (!outstandingPreviews.current && !activeUploadRuns.current) {
+        router.refresh();
+      }
     }
   }
 
@@ -368,7 +392,7 @@ export function MediaUploader({
       uploadedToStorage: true,
       error: undefined,
     });
-    triggerImageDerivatives(mediaId, item.mediaType);
+    void triggerImageDerivatives(mediaId, item);
     return true;
   }
 
@@ -485,7 +509,7 @@ export function MediaUploader({
           progress: 100,
           uploadedToStorage: true,
         });
-        triggerImageDerivatives(mediaId, item.mediaType);
+        void triggerImageDerivatives(mediaId, item);
         return true;
       }
 
@@ -578,6 +602,7 @@ export function MediaUploader({
     const readyItems = items.filter((item) => item.status === "ready");
     if (readyItems.length === 0) return;
     setIsStarting(true);
+    activeUploadRuns.current++;
     try {
       let newBatchId: string;
       try {
@@ -601,15 +626,18 @@ export function MediaUploader({
       await runWithConcurrency(uploads, 3, uploadOne);
     } finally {
       setIsStarting(false);
+      activeUploadRuns.current--;
       setUsageOverride(null);
       router.refresh();
     }
   }
 
   async function retryUpload(item: UploadItem) {
+    activeUploadRuns.current++;
     try {
       await uploadOne(item);
     } finally {
+      activeUploadRuns.current--;
       setUsageOverride(null);
       router.refresh();
     }
@@ -873,6 +901,11 @@ export function MediaUploader({
                                 item.status === "cancelled"
                               ? item.error
                               : "Ready"}
+                    </p>
+                  )}
+                  {item.status === "completed" && item.previewNotice && (
+                    <p role="status" className="text-soft-ink mt-1 text-xs">
+                      {item.previewNotice}
                     </p>
                   )}
                   {(item.status === "uploading" ||

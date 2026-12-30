@@ -78,14 +78,20 @@ export function ProductExperienceShowcase() {
 
     function updatePerspective() {
       if (!container || !frame) return;
+      // Skip 3D perspective tilt on mobile viewports so tilted bottom edges
+      // never project beyond the viewport width or blur small text.
+      if (window.innerWidth < 768) {
+        frame.style.transform = "none";
+        return;
+      }
       const rect = container.getBoundingClientRect();
       const viewportH = window.innerHeight || 900;
       // 0 when top enters bottom of viewport, 1 once comfortably centered.
       const raw = (viewportH - rect.top) / (viewportH * 0.72);
       const progress = Math.max(0, Math.min(1, raw));
-      const rotateX = (1 - progress) * 11;
-      const scale = 0.955 + progress * 0.045;
-      const translateY = (1 - progress) * 16;
+      const rotateX = (1 - progress) * 10;
+      const scale = 0.96 + progress * 0.04;
+      const translateY = (1 - progress) * 14;
 
       frame.style.transform = `perspective(1400px) rotateX(${rotateX.toFixed(2)}deg) scale(${scale.toFixed(4)}) translateY(${translateY.toFixed(1)}px)`;
     }
@@ -232,15 +238,15 @@ export function ProductExperienceShowcase() {
               id="preview-panel-dashboard"
               aria-labelledby="preview-tab-dashboard"
               hidden={activeTab !== "dashboard"}
-              className="bg-canvas"
+              className="bg-canvas md:min-h-[468px]"
             >
-              <div className="grid lg:grid-cols-[190px_minmax(0,1fr)_220px]">
+              <div className="grid h-full md:min-h-[468px] lg:grid-cols-[204px_minmax(0,1fr)_236px]">
                 {/* Mini sidebar */}
                 <div className="border-line/70 hidden flex-col border-r bg-[#f1f0e9] p-4 lg:flex">
-                  <p className="text-soft-ink px-2 text-[10px] font-semibold tracking-[0.08em] uppercase">
+                  <p className="text-ink/60 px-2 text-[10.5px] font-semibold tracking-[0.08em] uppercase">
                     Workspace
                   </p>
-                  <div className="mt-2 space-y-1 text-xs font-medium">
+                  <div className="mt-2.5 space-y-1 text-[12.5px] font-medium">
                     <div className="flex items-center gap-2 rounded-lg border border-[#e4cfc2] bg-[#f3e6de] px-2.5 py-2 text-[#964e32]">
                       <LayoutGrid aria-hidden="true" className="size-3.5" />
                       Dashboard
@@ -248,32 +254,37 @@ export function ProductExperienceShowcase() {
                     <button
                       type="button"
                       onClick={() => setActiveTab("gallery")}
-                      className="text-ink/80 hover:text-ink flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-white/60"
+                      className="text-ink/85 hover:text-ink flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-white/60"
                     >
                       <span className="inline-flex items-center gap-2">
                         <Images
                           aria-hidden="true"
                           className="text-soft-ink size-3.5"
                         />
-                        Coastal Weekend
+                        Your circles
+                      </span>
+                      <span className="text-soft-ink text-[11px] tabular-nums">
+                        3
                       </span>
                     </button>
                   </div>
-                  <p className="text-soft-ink mt-5 px-2 text-[10px] font-semibold tracking-[0.08em] uppercase">
-                    Your circles
+                  <p className="text-ink/60 mt-5 px-2 text-[10.5px] font-semibold tracking-[0.08em] uppercase">
+                    Circles
                   </p>
-                  <ul className="mt-2 space-y-1 text-[11px]">
+                  <ul className="mt-2 space-y-1 text-[12px]">
                     {SHOWCASE_CIRCLES.map((circle) => (
                       <li key={circle.id}>
                         <button
                           type="button"
                           onClick={() => setActiveTab("gallery")}
-                          className="text-ink/80 hover:text-ink flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-white/60"
+                          className="text-ink/85 hover:text-ink flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-white/60"
                         >
-                          <span className="bg-olive/15 text-olive grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-semibold">
+                          <span className="bg-olive/15 text-olive grid size-5.5 shrink-0 place-items-center rounded-full text-[11px] font-semibold">
                             {circle.name.slice(0, 1)}
                           </span>
-                          <span className="truncate">{circle.name}</span>
+                          <span className="truncate font-medium">
+                            {circle.name}
+                          </span>
                         </button>
                       </li>
                     ))}
@@ -282,22 +293,61 @@ export function ProductExperienceShowcase() {
 
                 {/* Mini center workspace */}
                 <div className="p-4 sm:p-6">
-                  <div className="border-line/90 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-[#fffefa] p-4 sm:p-5">
-                    <div>
-                      <p className="font-display text-ink text-[26px] leading-none sm:text-[32px]">
+                  <div className="border-line/90 flex items-center justify-between gap-4 rounded-xl border bg-[#fffefa] p-4 sm:p-5">
+                    <div className="min-w-0">
+                      <p className="font-display text-ink text-[28px] leading-none sm:text-[34px]">
                         Welcome back, Maya.
                       </p>
-                      <p className="text-soft-ink mt-1.5 text-xs">
+                      <p className="text-soft-ink mt-1.5 text-xs sm:text-[13px]">
                         3 sample circles · 73 original-quality memories
                       </p>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("gallery")}
+                        className="bg-ink focus-visible:ring-olive/40 mt-3.5 inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[#fffefa] transition-colors outline-none hover:bg-[#363932] focus-visible:ring-2"
+                      >
+                        Open Coastal Weekend
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("gallery")}
-                      className="bg-ink focus-visible:ring-olive/40 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[11px] font-medium text-[#fffefa] transition-colors outline-none hover:bg-[#363932] focus-visible:ring-2"
+
+                    {/* Faithful miniature orbital hero ring */}
+                    <div
+                      aria-hidden="true"
+                      className="relative hidden size-28 shrink-0 items-center justify-center sm:flex"
                     >
-                      Open Coastal Weekend
-                    </button>
+                      <span className="absolute inset-1 rounded-full border border-[#e4cfc2]" />
+                      <span className="absolute inset-3.5 rounded-full border border-dashed border-[#c9cdc0]" />
+                      <div className="relative z-10 flex size-14 flex-col items-center justify-center rounded-full border border-[#e4cfc2] bg-[#fffefa] shadow-xs">
+                        <span className="font-display text-ink text-[22px] leading-none">
+                          3
+                        </span>
+                        <span className="text-soft-ink text-[8px] font-semibold tracking-[0.06em] uppercase">
+                          Circles
+                        </span>
+                      </div>
+                      <span className="border-line/90 absolute top-1 left-2 size-7 -rotate-6 overflow-hidden rounded-[3px] border bg-[#fffefa] p-0.5 shadow-xs">
+                        <span className="relative block h-full w-full overflow-hidden rounded-[2px]">
+                          <Image
+                            src={SHOWCASE_PHOTOS[0].src}
+                            alt=""
+                            fill
+                            sizes="28px"
+                            className="object-cover"
+                          />
+                        </span>
+                      </span>
+                      <span className="border-line/90 absolute right-1 bottom-2 size-7 rotate-6 overflow-hidden rounded-[3px] border bg-[#fffefa] p-0.5 shadow-xs">
+                        <span className="relative block h-full w-full overflow-hidden rounded-[2px]">
+                          <Image
+                            src={SHOWCASE_PHOTOS[1].src}
+                            alt=""
+                            fill
+                            sizes="28px"
+                            className="object-cover"
+                          />
+                        </span>
+                      </span>
+                    </div>
                   </div>
 
                   <div className="mt-4 grid gap-3.5 sm:grid-cols-3">
@@ -333,17 +383,26 @@ export function ProductExperienceShowcase() {
                               />
                             </div>
                           </div>
-                          <div className="p-3">
-                            <p className="font-display text-ink truncate text-[21px] leading-tight">
+                          <div className="p-3.5">
+                            <p className="text-ink/60 text-[10px] font-semibold tracking-[0.06em] uppercase">
+                              {circle.role === "Owned" ? "Owned" : "Joined"}
+                            </p>
+                            <p className="font-display text-ink mt-0.5 truncate text-[22px] leading-tight">
                               {circle.name}
                             </p>
-                            <p className="text-soft-ink mt-1 flex items-center gap-2.5 text-[10.5px]">
+                            <p className="text-soft-ink mt-1.5 flex items-center gap-3 text-[11.5px] tabular-nums">
                               <span className="inline-flex items-center gap-1">
-                                <Users aria-hidden="true" className="size-3" />
+                                <Users
+                                  aria-hidden="true"
+                                  className="size-3.5"
+                                />
                                 {circle.members}
                               </span>
                               <span className="inline-flex items-center gap-1">
-                                <Images aria-hidden="true" className="size-3" />
+                                <Images
+                                  aria-hidden="true"
+                                  className="size-3.5"
+                                />
                                 {circle.memories}
                               </span>
                             </p>
@@ -356,13 +415,13 @@ export function ProductExperienceShowcase() {
 
                 {/* Mini activity rail */}
                 <div className="border-line/70 hidden border-l bg-[#faf9f4] p-4 lg:block">
-                  <p className="font-display text-ink text-[19px] leading-none">
+                  <p className="font-display text-ink text-[21px] leading-none">
                     Recent activity
                   </p>
                   <ul className="divide-line/70 mt-3 divide-y">
                     {SHOWCASE_ACTIVITY.map((entry) => (
-                      <li key={entry.id} className="py-2.5 text-[11px]">
-                        <p className="text-soft-ink leading-4">
+                      <li key={entry.id} className="py-3 text-[12px]">
+                        <p className="text-ink/75 leading-4.5">
                           <span className="text-ink font-medium">
                             {entry.actor}
                           </span>{" "}
@@ -371,7 +430,7 @@ export function ProductExperienceShowcase() {
                             {entry.circle}
                           </span>
                         </p>
-                        <p className="text-soft-ink/80 mt-0.5 text-[10px]">
+                        <p className="text-soft-ink mt-1 text-[11px] tabular-nums">
                           {entry.when}
                         </p>
                       </li>
@@ -387,9 +446,9 @@ export function ProductExperienceShowcase() {
               id="preview-panel-gallery"
               aria-labelledby="preview-tab-gallery"
               hidden={activeTab !== "gallery"}
-              className="bg-canvas p-4 sm:p-6"
+              className="bg-canvas p-4 sm:p-6 md:min-h-[468px]"
             >
-              <div className="border-line/80 mb-4 flex flex-wrap items-center justify-between gap-3 border-b pb-3.5">
+              <div className="border-line/80 mb-4 flex flex-wrap items-center justify-between gap-3 border-b pb-3">
                 <div>
                   <p className="font-display text-ink text-[26px] leading-none sm:text-[30px]">
                     Coastal Weekend
@@ -421,44 +480,49 @@ export function ProductExperienceShowcase() {
                 </div>
               </div>
 
-              <div className="columns-2 gap-3 sm:columns-3 sm:gap-3.5">
-                {orderedPhotos.map((photo) => (
-                  <button
-                    key={photo.id}
-                    type="button"
-                    onClick={() => openPhotoInLightbox(photo.id)}
-                    aria-label={`Open ${photo.title} in lightbox preview`}
-                    className="group focus-visible:ring-olive/50 mb-3 block w-full cursor-pointer break-inside-avoid text-left outline-none focus-visible:ring-2 sm:mb-3.5"
-                  >
-                    <div
-                      className={`relative overflow-hidden rounded-[5px] bg-[#e2dfd5] ${
-                        photo.aspect === "portrait"
-                          ? "aspect-[3/4]"
-                          : "aspect-[4/3]"
+              <div className="grid grid-cols-2 gap-3 sm:gap-3.5 md:grid-flow-dense md:grid-cols-[minmax(0,0.88fr)_minmax(0,1fr)_minmax(0,1fr)] md:grid-rows-2">
+                {orderedPhotos.map((photo) => {
+                  const isPortrait = photo.aspect === "portrait";
+                  return (
+                    <button
+                      key={photo.id}
+                      type="button"
+                      onClick={() => openPhotoInLightbox(photo.id)}
+                      aria-label={`Open ${photo.title} in lightbox preview`}
+                      className={`group focus-visible:ring-olive/50 flex cursor-pointer flex-col text-left outline-none focus-visible:ring-2 ${
+                        isPortrait ? "md:row-span-2" : ""
                       }`}
                     >
-                      <Image
-                        src={photo.src}
-                        alt={photo.alt}
-                        fill
-                        sizes="(min-width: 1024px) 340px, 46vw"
-                        className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="absolute right-2 bottom-2 grid size-7 place-items-center rounded-full bg-black/50 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+                      <div
+                        className={`relative w-full overflow-hidden rounded-[5px] bg-[#e2dfd5] ${
+                          isPortrait
+                            ? "aspect-[3/4] md:aspect-auto md:flex-1"
+                            : "aspect-[4/3]"
+                        }`}
                       >
-                        <Maximize2 className="size-3.5" />
-                      </span>
-                    </div>
-                    <p className="text-ink mt-1.5 truncate text-xs font-medium">
-                      {photo.title}
-                    </p>
-                    <p className="text-soft-ink text-[11px]">
-                      {photo.photographer} · {photo.dateLabel}
-                    </p>
-                  </button>
-                ))}
+                        <Image
+                          src={photo.src}
+                          alt={photo.alt}
+                          fill
+                          sizes="(min-width: 1024px) 340px, 46vw"
+                          className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="absolute right-2 bottom-2 grid size-7 place-items-center rounded-full bg-black/50 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+                        >
+                          <Maximize2 className="size-3.5" />
+                        </span>
+                      </div>
+                      <p className="text-ink mt-1.5 truncate text-xs font-medium">
+                        {photo.title}
+                      </p>
+                      <p className="text-soft-ink text-[11px]">
+                        {photo.photographer} · {photo.dateLabel}
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -468,7 +532,7 @@ export function ProductExperienceShowcase() {
               id="preview-panel-lightbox"
               aria-labelledby="preview-tab-lightbox"
               hidden={activeTab !== "lightbox"}
-              className="bg-[#1b1c18] p-4 text-[#f7f6f1] sm:p-6"
+              className="bg-[#1b1c18] p-4 text-[#f7f6f1] sm:p-6 md:min-h-[468px]"
             >
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="min-w-0">
@@ -488,7 +552,7 @@ export function ProductExperienceShowcase() {
                 </span>
               </div>
 
-              <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden rounded-lg bg-[#141512]">
+              <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden rounded-lg bg-[#141512] md:aspect-auto md:h-[322px]">
                 <Image
                   src={activeLightboxPhoto.src}
                   alt={activeLightboxPhoto.alt}

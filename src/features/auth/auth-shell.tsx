@@ -47,14 +47,14 @@ export function AuthShell({ backHref, backLabel, children }: AuthShellProps) {
           {/* Warm layered orbital photograph cluster */}
           <div
             aria-hidden="true"
-            className={`${styles.authOrbit} relative mx-auto my-2 flex h-[320px] w-full max-w-[440px] items-center justify-center lg:h-[360px] xl:h-[430px]`}
+            className={`${styles.authOrbit} relative mx-auto my-2 flex h-[340px] w-full max-w-[490px] items-center justify-center lg:h-[390px] xl:h-[460px]`}
           >
             {/* Subtle warm glow */}
-            <div className="pointer-events-none absolute top-1/2 left-1/2 size-[280px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f3e6de]/80 blur-3xl lg:size-[340px]" />
+            <div className="pointer-events-none absolute top-1/2 left-1/2 size-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f3e6de]/80 blur-3xl lg:size-[360px]" />
 
             {/* Concentric calm rings */}
-            <span className="pointer-events-none absolute top-1/2 left-1/2 size-[270px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#e4cfc2] lg:size-[320px] xl:size-[350px]" />
-            <span className="pointer-events-none absolute top-1/2 left-1/2 size-[200px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#c9ccb9] lg:size-[238px] xl:size-[262px]" />
+            <span className="pointer-events-none absolute top-1/2 left-1/2 size-[286px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#e4cfc2] lg:size-[344px] xl:size-[376px]" />
+            <span className="pointer-events-none absolute top-1/2 left-1/2 size-[214px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#c9ccb9] lg:size-[258px] xl:size-[282px]" />
 
             {/* Left portrait print */}
             <div
@@ -64,14 +64,14 @@ export function AuthShell({ backHref, backLabel, children }: AuthShellProps) {
                   "--bob-duration": "9.5s",
                 } as React.CSSProperties
               }
-              className={`${styles.authPrintFloat} border-line/95 absolute top-[22%] left-[4%] z-10 w-[142px] overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_18px_36px_-18px_rgba(37,39,34,0.28)] lg:w-[162px] xl:w-[178px]`}
+              className={`${styles.authPrintFloat} border-line/95 absolute top-[20%] left-[2%] z-10 w-[154px] overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_18px_36px_-18px_rgba(37,39,34,0.28)] lg:w-[178px] xl:w-[196px]`}
             >
               <div className="relative aspect-[3/4] overflow-hidden rounded-[3px] bg-[#e2dfd5]">
                 <Image
                   src={AUTH_PRINT_LEFT.src}
                   alt=""
                   fill
-                  sizes="180px"
+                  sizes="200px"
                   className="object-cover"
                 />
               </div>
@@ -86,14 +86,14 @@ export function AuthShell({ backHref, backLabel, children }: AuthShellProps) {
                   animationDelay: "-3s",
                 } as React.CSSProperties
               }
-              className={`${styles.authPrintFloat} border-line/95 absolute right-[2%] bottom-[16%] z-20 w-[166px] overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_18px_36px_-18px_rgba(37,39,34,0.3)] lg:w-[188px] xl:w-[208px]`}
+              className={`${styles.authPrintFloat} border-line/95 absolute right-[1%] bottom-[13%] z-20 w-[180px] overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_18px_36px_-18px_rgba(37,39,34,0.3)] lg:w-[206px] xl:w-[228px]`}
             >
               <div className="relative aspect-[4/3] overflow-hidden rounded-[3px] bg-[#e2dfd5]">
                 <Image
                   src={AUTH_PRINT_RIGHT.src}
                   alt=""
                   fill
-                  sizes="210px"
+                  sizes="230px"
                   className="object-cover"
                 />
               </div>
@@ -108,7 +108,7 @@ export function AuthShell({ backHref, backLabel, children }: AuthShellProps) {
                   animationDelay: "-1.5s",
                 } as React.CSSProperties
               }
-              className={`${styles.authPrintFloat} border-line/95 absolute top-[8%] right-[12%] z-30 w-[178px] overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_24px_48px_-20px_rgba(37,39,34,0.34)] lg:w-[204px] xl:w-[224px]`}
+              className={`${styles.authPrintFloat} border-line/95 absolute top-[6%] right-[10%] z-30 w-[192px] overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_24px_48px_-20px_rgba(37,39,34,0.34)] lg:w-[222px] xl:w-[244px]`}
             >
               <div className="relative aspect-[4/3] overflow-hidden rounded-[3px] bg-[#e2dfd5]">
                 <Image
@@ -116,7 +116,7 @@ export function AuthShell({ backHref, backLabel, children }: AuthShellProps) {
                   alt=""
                   fill
                   priority
-                  sizes="230px"
+                  sizes="250px"
                   className="object-cover"
                 />
               </div>
@@ -166,7 +166,7 @@ export function AuthShell({ backHref, backLabel, children }: AuthShellProps) {
           </Link>
         </header>
 
-        <div className="sc-fade-up mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-2 sm:py-3">
+        <div className="sc-fade-up mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-start pt-6 pb-6 sm:pt-10 md:justify-center md:py-3">
           {children}
         </div>
 

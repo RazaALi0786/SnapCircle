@@ -11,30 +11,37 @@
 }
 
 .orbitStage {
-  --orbit-r-primary: 100px;
-  --orbit-r-secondary: 118px;
+  --orbit-r-primary: 82px;
+  --orbit-r-secondary: 102px;
   perspective: 1200px;
   perspective-origin: 50% 50%;
 }
 
+@media (min-width: 390px) {
+  .orbitStage {
+    --orbit-r-primary: 98px;
+    --orbit-r-secondary: 118px;
+  }
+}
+
 @media (min-width: 640px) {
   .orbitStage {
-    --orbit-r-primary: 128px;
-    --orbit-r-secondary: 158px;
+    --orbit-r-primary: 138px;
+    --orbit-r-secondary: 170px;
   }
 }
 
 @media (min-width: 1024px) {
   .orbitStage {
-    --orbit-r-primary: 152px;
-    --orbit-r-secondary: 192px;
+    --orbit-r-primary: 168px;
+    --orbit-r-secondary: 210px;
   }
 }
 
 @media (min-width: 1280px) {
   .orbitStage {
-    --orbit-r-primary: 168px;
-    --orbit-r-secondary: 212px;
+    --orbit-r-primary: 186px;
+    --orbit-r-secondary: 232px;
   }
 }
 

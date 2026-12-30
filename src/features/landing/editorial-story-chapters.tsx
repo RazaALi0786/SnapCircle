@@ -192,38 +192,38 @@ export function EditorialStoryChapters() {
         key="artifact-together"
         className={`${styles.storyArtifact} border-line/90 rounded-2xl border bg-[#fffefa] p-5 shadow-[0_24px_56px_-34px_rgba(37,39,34,0.3)] sm:p-7`}
       >
-        <div className="relative mx-auto h-[268px] max-w-[400px] sm:h-[300px]">
-          <div className="border-line/90 absolute top-7 left-0 w-[56%] -rotate-6 overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_14px_30px_-16px_rgba(37,39,34,0.28)]">
+        <div className="relative mx-auto h-[300px] max-w-[460px] sm:h-[348px]">
+          <div className="border-line/90 absolute top-8 left-0 w-[62%] -rotate-6 overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_16px_34px_-16px_rgba(37,39,34,0.3)]">
             <div className="relative aspect-[4/3] overflow-hidden rounded-[3px]">
               <Image
                 src={SHOWCASE_PHOTOS[4].src}
                 alt={SHOWCASE_PHOTOS[4].alt}
                 fill
-                sizes="220px"
+                sizes="260px"
                 className="object-cover"
               />
             </div>
           </div>
 
-          <div className="border-line/90 absolute top-2 right-0 w-[52%] rotate-5 overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_14px_30px_-16px_rgba(37,39,34,0.28)]">
+          <div className="border-line/90 absolute top-1 right-0 w-[56%] rotate-5 overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_16px_34px_-16px_rgba(37,39,34,0.3)]">
             <div className="relative aspect-[3/4] overflow-hidden rounded-[3px]">
               <Image
                 src={SHOWCASE_PHOTOS[1].src}
                 alt={SHOWCASE_PHOTOS[1].alt}
                 fill
-                sizes="210px"
+                sizes="240px"
                 className="object-cover"
               />
             </div>
           </div>
 
-          <div className="border-line/95 absolute bottom-0 left-1/2 w-[58%] -translate-x-1/2 -rotate-1 overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_20px_38px_-18px_rgba(37,39,34,0.34)]">
+          <div className="border-line/95 absolute bottom-0 left-1/2 w-[62%] -translate-x-1/2 -rotate-1 overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_22px_44px_-18px_rgba(37,39,34,0.36)]">
             <div className="relative aspect-[4/3] overflow-hidden rounded-[3px]">
               <Image
                 src={SHOWCASE_PHOTOS[3].src}
                 alt={SHOWCASE_PHOTOS[3].alt}
                 fill
-                sizes="230px"
+                sizes="270px"
                 className="object-cover"
               />
             </div>
@@ -241,7 +241,7 @@ export function EditorialStoryChapters() {
   return (
     <section
       aria-labelledby="story-heading"
-      className="sc-shell py-14 sm:py-18 lg:py-22"
+      className="sc-shell py-10 sm:py-14 lg:py-16"
     >
       <div className="max-w-xl">
         <h2
@@ -253,8 +253,8 @@ export function EditorialStoryChapters() {
       </div>
 
       {/* Desktop sticky narrative + evolving artifact */}
-      <div className="mt-10 hidden items-start gap-12 lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] xl:gap-16">
-        <div className="space-y-4">
+      <div className="mt-7 hidden items-center gap-10 lg:grid lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] xl:gap-14">
+        <div className="space-y-2">
           {CHAPTERS.map((chapter, idx) => {
             const isActive = idx === activeIndex;
             return (
@@ -264,34 +264,34 @@ export function EditorialStoryChapters() {
                   blockRefs.current[idx] = node;
                 }}
                 data-chapter-index={idx}
-                className="py-4"
+                className="py-2"
               >
                 <button
                   type="button"
                   onClick={() => setActiveIndex(idx)}
                   aria-pressed={isActive}
-                  className={`focus-visible:ring-olive/40 border-l-2 pl-5 text-left transition-colors outline-none focus-visible:ring-2 ${
+                  className={`focus-visible:ring-olive/40 block w-full cursor-pointer border-l-2 py-1 pl-5 text-left transition-colors outline-none focus-visible:rounded-r-md focus-visible:ring-2 ${
                     isActive
                       ? "border-[#b86646]"
-                      : "border-line hover:border-[#cfc9bd]"
+                      : "border-line hover:border-[#c9c3b6]"
                   }`}
                 >
                   <h3
                     className={`font-display text-[30px] leading-[1.08] transition-colors ${
-                      isActive ? "text-ink" : "text-ink/55"
+                      isActive ? "text-ink" : "text-ink/75"
                     }`}
                   >
                     {chapter.title}
                   </h3>
                   <p
-                    className={`mt-2 max-w-[44ch] text-sm leading-6 transition-colors ${
-                      isActive ? "text-ink/80" : "text-soft-ink/75"
+                    className={`mt-1.5 max-w-[44ch] text-sm leading-6 transition-colors ${
+                      isActive ? "text-ink/85" : "text-soft-ink"
                     }`}
                   >
                     {chapter.summary}
                   </p>
                   {isActive && (
-                    <p className="text-soft-ink mt-2 max-w-[44ch] text-[13px] leading-6">
+                    <p className="text-soft-ink mt-1.5 max-w-[44ch] text-[13px] leading-5.5">
                       {chapter.detail}
                     </p>
                   )}
@@ -305,7 +305,7 @@ export function EditorialStoryChapters() {
       </div>
 
       {/* Mobile & tablet compact paired sequence */}
-      <div className="mt-8 space-y-10 lg:hidden">
+      <div className="mt-7 space-y-8 lg:hidden">
         {CHAPTERS.map((chapter, idx) => (
           <div key={chapter.id} className="space-y-4">
             <div className="space-y-1.5">

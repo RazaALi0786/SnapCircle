@@ -9,31 +9,31 @@ export default function Home() {
   return (
     <div className="bg-canvas text-ink flex min-h-screen flex-col">
       <header className="border-line/80 bg-canvas/90 sticky top-0 z-30 border-b backdrop-blur-md">
-        <div className="sc-shell flex h-16 items-center justify-between gap-4">
+        <div className="sc-shell flex h-16 items-center justify-between gap-2 sm:gap-4">
           <Link
             href="/"
-            className="group focus-visible:ring-olive/40 flex min-h-10 shrink-0 items-center gap-2.5 rounded-full pr-2 outline-none focus-visible:ring-2"
+            className="group focus-visible:ring-olive/40 flex min-h-10 shrink-0 items-center gap-2 rounded-full pr-1 outline-none focus-visible:ring-2 sm:gap-2.5 sm:pr-2"
             aria-label="SnapCircle home"
           >
-            <span className="bg-ink text-canvas grid size-8 place-items-center rounded-full transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 motion-reduce:transition-none">
+            <span className="bg-ink text-canvas grid size-7 place-items-center rounded-full transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 motion-reduce:transition-none sm:size-8">
               <Circle
                 aria-hidden="true"
-                className="size-[15px]"
+                className="size-[13px] sm:size-[15px]"
                 strokeWidth={2.2}
               />
             </span>
-            <span className="text-ink text-[16px] font-semibold tracking-[-0.015em]">
+            <span className="text-ink text-[15px] font-semibold tracking-[-0.015em] sm:text-[16px]">
               snapcircle
             </span>
           </Link>
 
           <nav
-            className="flex shrink-0 items-center gap-1.5 sm:gap-3"
+            className="flex shrink-0 items-center gap-1 sm:gap-3"
             aria-label="Account"
           >
             <Link
               href="/login"
-              className="text-ink/80 hover:text-ink focus-visible:ring-olive/40 inline-flex min-h-10 shrink-0 items-center rounded-full px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 sm:px-3 sm:text-sm"
+              className="text-ink/80 hover:text-ink focus-visible:ring-olive/40 inline-flex min-h-10 shrink-0 items-center rounded-full px-2 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 sm:px-3 sm:text-sm"
             >
               Log in
             </Link>
@@ -42,11 +42,14 @@ export default function Home() {
               className={buttonVariants({
                 size: "default",
                 className:
-                  "bg-ink focus-visible:ring-olive/40 h-10 shrink-0 rounded-full px-3.5 text-[13px] whitespace-nowrap text-[#fffefa] transition-[background-color,transform] duration-200 hover:bg-[#363932] focus-visible:ring-3 active:scale-[0.98] motion-reduce:transition-none sm:px-5 sm:text-sm",
+                  "bg-ink focus-visible:ring-olive/40 h-9 shrink-0 rounded-full px-3 text-[12.5px] whitespace-nowrap text-[#fffefa] transition-[background-color,transform] duration-200 hover:bg-[#363932] focus-visible:ring-3 active:scale-[0.98] motion-reduce:transition-none sm:h-10 sm:px-5 sm:text-sm",
               })}
             >
               Get started
-              <ArrowUpRight aria-hidden="true" />
+              <ArrowUpRight
+                aria-hidden="true"
+                className="hidden min-[350px]:block"
+              />
             </Link>
           </nav>
         </div>

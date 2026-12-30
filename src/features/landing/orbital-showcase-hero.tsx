@@ -3,7 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, Pause, Play } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  LockKeyhole,
+  Pause,
+  Play,
+} from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import {
   SHOWCASE_PHOTOS,
@@ -28,7 +34,7 @@ const ORBIT_SLOTS: OrbitSlot[] = [
     orbit: "primary",
     duration: "56s",
     sizeClass:
-      "h-[60px] w-[80px] sm:h-[80px] sm:w-[106px] lg:h-[98px] lg:w-[130px] xl:h-[110px] xl:w-[146px]",
+      "h-[56px] w-[74px] min-[390px]:h-[64px] min-[390px]:w-[84px] sm:h-[88px] sm:w-[116px] lg:h-[112px] lg:w-[148px] xl:h-[126px] xl:w-[168px]",
     tiltClass: "-rotate-[5deg]",
   },
   {
@@ -37,7 +43,7 @@ const ORBIT_SLOTS: OrbitSlot[] = [
     orbit: "primary",
     duration: "56s",
     sizeClass:
-      "h-[76px] w-[58px] sm:h-[104px] sm:w-[78px] lg:h-[126px] lg:w-[96px] xl:h-[140px] xl:w-[106px]",
+      "h-[70px] w-[54px] min-[390px]:h-[80px] min-[390px]:w-[62px] sm:h-[112px] sm:w-[84px] lg:h-[140px] lg:w-[106px] xl:h-[158px] xl:w-[120px]",
     tiltClass: "rotate-[5deg]",
   },
   {
@@ -46,7 +52,7 @@ const ORBIT_SLOTS: OrbitSlot[] = [
     orbit: "primary",
     duration: "56s",
     sizeClass:
-      "h-[58px] w-[76px] sm:h-[78px] sm:w-[104px] lg:h-[94px] lg:w-[126px] xl:h-[106px] xl:w-[140px]",
+      "h-[54px] w-[72px] min-[390px]:h-[60px] min-[390px]:w-[80px] sm:h-[86px] sm:w-[114px] lg:h-[108px] lg:w-[144px] xl:h-[120px] xl:w-[160px]",
     tiltClass: "-rotate-[3deg]",
   },
   {
@@ -55,7 +61,7 @@ const ORBIT_SLOTS: OrbitSlot[] = [
     orbit: "secondary",
     duration: "72s",
     sizeClass:
-      "h-[62px] w-[82px] sm:h-[74px] sm:w-[98px] lg:h-[82px] lg:w-[108px]",
+      "h-[66px] w-[88px] sm:h-[78px] sm:w-[104px] lg:h-[94px] lg:w-[124px] xl:h-[100px] xl:w-[132px]",
     tiltClass: "rotate-[6deg]",
     hideOnSmall: true,
   },
@@ -65,7 +71,7 @@ const ORBIT_SLOTS: OrbitSlot[] = [
     orbit: "secondary",
     duration: "72s",
     sizeClass:
-      "h-[62px] w-[82px] sm:h-[74px] sm:w-[98px] lg:h-[82px] lg:w-[108px]",
+      "h-[66px] w-[88px] sm:h-[78px] sm:w-[104px] lg:h-[94px] lg:w-[124px] xl:h-[100px] xl:w-[132px]",
     tiltClass: "-rotate-[6deg]",
     hideOnSmall: true,
   },
@@ -126,12 +132,12 @@ export function OrbitalShowcaseHero() {
       aria-labelledby="landing-hero-heading"
       className="relative overflow-x-clip"
     >
-      <div className="sc-shell grid items-center gap-8 pt-6 pb-10 sm:pt-9 sm:pb-12 md:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] md:gap-8 md:py-10 lg:gap-12 lg:py-12">
+      <div className="sc-shell grid items-center gap-7 pt-6 pb-9 sm:gap-8 sm:pt-8 sm:pb-11 md:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] md:gap-8 md:py-9 lg:gap-10 lg:py-10">
         {/* Left editorial typography */}
-        <div className="sc-fade-up relative z-10 max-w-[500px]">
+        <div className="sc-fade-up relative z-10 max-w-[490px]">
           <h1
             id="landing-hero-heading"
-            className="font-display text-ink text-[50px] leading-[0.92] tracking-[-0.025em] text-balance sm:text-[66px] lg:text-[84px]"
+            className="font-display text-ink text-[46px] leading-[0.92] tracking-[-0.025em] text-balance min-[360px]:text-[50px] sm:text-[68px] lg:text-[86px]"
           >
             The good days,
             <br />
@@ -181,27 +187,32 @@ export function OrbitalShowcaseHero() {
         </div>
 
         {/* Right living Orbital Chronicle stage */}
-        <div className="relative mx-auto flex w-full max-w-[580px] flex-col items-center">
+        <div className="relative mx-auto flex w-full max-w-[660px] flex-col items-center">
           {/* Ambient soft warm wash behind orbit */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-1/2 size-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f3e6de]/65 blur-3xl sm:size-[420px] lg:size-[480px]"
+            className="pointer-events-none absolute top-1/2 left-1/2 size-[240px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f3e6de]/70 blur-3xl sm:size-[420px] lg:size-[520px]"
           />
 
           <div
             ref={stageRef}
             data-paused={isPaused ? "true" : "false"}
-            className={`${styles.orbitStage} relative flex h-[288px] w-full items-center justify-center sm:h-[360px] lg:h-[430px] xl:h-[470px]`}
+            className={`${styles.orbitStage} relative flex h-[252px] w-full items-center justify-center min-[390px]:h-[288px] sm:h-[388px] lg:h-[468px] xl:h-[516px]`}
           >
-            {/* Stationary focal medallion */}
-            <div className="pointer-events-none relative z-20 flex size-24 flex-col items-center justify-center rounded-full border border-[#e4cfc2] bg-[#fffefa] text-center shadow-[0_18px_40px_-20px_rgba(37,39,34,0.28)] sm:size-28 lg:size-32">
-              <span className="font-display text-ink text-[34px] leading-none sm:text-[42px]">
-                3
+            {/* Stationary focal medallion — self-explanatory for first-time visitors */}
+            <div className="pointer-events-none relative z-20 flex size-[94px] flex-col items-center justify-center rounded-full border border-[#e4cfc2] bg-[#fffefa] px-2 text-center shadow-[0_20px_44px_-20px_rgba(37,39,34,0.3)] min-[390px]:size-[104px] sm:size-[122px] lg:size-[138px]">
+              <LockKeyhole
+                aria-hidden="true"
+                className="text-olive mb-1 size-3.5 sm:size-4"
+                strokeWidth={2}
+              />
+              <span className="font-display text-ink text-[19px] leading-[1.0] italic min-[390px]:text-[21px] sm:text-[25px] lg:text-[28px]">
+                Your circle
               </span>
-              <span className="text-soft-ink mt-0.5 text-[10px] font-semibold tracking-[0.08em] uppercase">
-                Circles
+              <span className="text-soft-ink mt-1 text-[8.5px] font-semibold tracking-[0.08em] uppercase sm:text-[9.5px]">
+                Private · Original
               </span>
-              <span className="mt-1 h-1 w-5 rounded-full bg-[#b86646]/70" />
+              <span className="mt-1.5 h-0.5 w-5 rounded-full bg-[#b86646]/75" />
             </div>
 
             <div
@@ -211,17 +222,17 @@ export function OrbitalShowcaseHero() {
               {/* Concentric terracotta and olive orbital rings */}
               <div className="absolute inset-0 z-0 flex items-center justify-center">
                 <span
-                  className={`${styles.orbitRing} block size-[230px] rounded-full border border-[#e4cfc2] sm:size-[300px] lg:size-[360px] xl:size-[400px]`}
+                  className={`${styles.orbitRing} block size-[204px] rounded-full border border-[#e4cfc2] min-[390px]:size-[236px] sm:size-[324px] lg:size-[400px] xl:size-[444px]`}
                 />
               </div>
               <div className="absolute inset-0 z-0 flex items-center justify-center">
                 <span
-                  className={`${styles.orbitRingReverse} block size-[180px] rounded-full border border-dashed border-[#cfd2c4] sm:size-[232px] lg:size-[278px] xl:size-[312px]`}
+                  className={`${styles.orbitRingReverse} block size-[156px] rounded-full border border-dashed border-[#c9cdc0] min-[390px]:size-[184px] sm:size-[250px] lg:size-[308px] xl:size-[344px]`}
                 />
               </div>
               <div className="absolute inset-0 z-0 flex items-center justify-center">
                 <span
-                  className="block rounded-full border border-dotted border-[#e4cfc2]/75"
+                  className="block rounded-full border border-dotted border-[#e4cfc2]/80"
                   style={{
                     width: "calc(var(--orbit-r-primary) * 2)",
                     height: "calc(var(--orbit-r-primary) * 2)",
@@ -240,7 +251,7 @@ export function OrbitalShowcaseHero() {
                     key={photo.id}
                     className={`pointer-events-auto absolute top-1/2 left-1/2 ${
                       isSecondary
-                        ? `${styles.orbitPlanetCcw} z-[12]`
+                        ? `${styles.orbitPlanetCcw} z-[6]`
                         : `${styles.orbitPlanetCw} z-10`
                     } ${slot.hideOnSmall ? "hidden sm:block" : ""}`}
                     style={
@@ -262,10 +273,14 @@ export function OrbitalShowcaseHero() {
                         aria-label={`Inspect sample memory: ${photo.title} from ${photo.circle}`}
                         aria-pressed={isSelected}
                         className={`${styles.plateButton} ${styles.arrive} focus-visible:ring-olive/50 block cursor-pointer rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f7f6f1]`}
-                        style={{ animationDelay: `${idx * 65}ms` }}
+                        style={{ animationDelay: `${idx * 55}ms` }}
                       >
                         <div
-                          className={`${styles.plateCard} border-line/95 relative overflow-hidden rounded-[6px] border bg-[#fffefa] p-1 shadow-[0_14px_28px_-14px_rgba(37,39,34,0.28)] sm:p-1.5 ${slot.sizeClass} ${slot.tiltClass}`}
+                          className={`${styles.plateCard} border-line/95 relative overflow-hidden rounded-[6px] border bg-[#fffefa] p-1 sm:p-1.5 ${
+                            isSecondary
+                              ? "opacity-90 shadow-[0_12px_24px_-16px_rgba(37,39,34,0.22)] hover:opacity-100"
+                              : "shadow-[0_22px_42px_-18px_rgba(37,39,34,0.34)]"
+                          } ${slot.sizeClass} ${slot.tiltClass}`}
                         >
                           <div className="relative h-full w-full overflow-hidden rounded-[3px] bg-[#e2dfd5]">
                             <Image

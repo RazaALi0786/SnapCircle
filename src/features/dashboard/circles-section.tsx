@@ -129,7 +129,7 @@ export function CirclesSection({
           className={buttonVariants({
             size: "lg",
             className:
-              "bg-ink hover:bg-[#3a3e36] mt-6 h-10 rounded-full px-5 text-white",
+              "bg-ink mt-6 h-10 rounded-full px-5 text-white hover:bg-[#3a3e36]",
           })}
         >
           Create your first circle <ArrowUpRight aria-hidden="true" />
@@ -265,34 +265,142 @@ export function CirclesSection({
     );
   };
 
+  const [featuredCircle, ...remainingCircles] = circles;
+
+  const getCircleStats = (circleId: string) => ({
+    memberCount:
+      memberCounts &&
+      Object.prototype.hasOwnProperty.call(memberCounts, circleId)
+        ? memberCounts[circleId]
+        : undefined,
+    mediaCount:
+      mediaCounts && Object.prototype.hasOwnProperty.call(mediaCounts, circleId)
+        ? mediaCounts[circleId]
+        : undefined,
+    coverStatus: resolveCoverStatus(circleId, coverPreviewsResult, previewSets),
+  });
+
   return (
-    <div id="dashboard-circles" className="scroll-mt-20 space-y-8">
+    <div id="dashboard-circles" className="scroll-mt-20 space-y-6 md:space-y-8">
       {notices.length > 0 && (
         <div
           role="status"
-          className="border-line bg-[#f3efe8]/70 text-soft-ink rounded-lg border px-4 py-2.5 text-xs leading-5"
+          className="border-line text-soft-ink rounded-lg border bg-[#f3efe8]/70 px-4 py-2.5 text-xs leading-5"
         >
           {notices.join(" ")}
         </div>
       )}
 
-      {owned.length > 0 &&
-        renderGroup(
-          "owned-circles-heading",
-          "Circles you own",
-          owned,
-          true,
-          true,
-        )}
+      {/* Mobile native-app collection layout: featured circle + 2-column grid */}
+      <div className="space-y-5 md:hidden">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-soft-ink text-[11px] font-semibold tracking-[0.07em] uppercase">
+            Your circles
+          </h2>
+          <span className="text-soft-ink text-xs tabular-nums">
+            {circles.length}
+          </span>
+        </div>
 
-      {joined.length > 0 &&
-        renderGroup(
-          "joined-circles-heading",
-          "Circles you joined",
-          joined,
-          false,
-          owned.length === 0,
+        {featuredCircle &&
+          (() => {
+            const stats = getCircleStats(featuredCircle.id);
+            return (
+              <div className="sc-fade-up">
+                <CircleCard
+                  circle={featuredCircle}
+                  avatar={circleAvatarsById[featuredCircle.id]}
+                  memberCount={stats.memberCount}
+                  mediaCount={stats.mediaCount}
+                  coverStatus={stats.coverStatus}
+                  variant="featured"
+                  isOwned={featuredCircle.owner_id === currentUserId}
+                  toneIndex={0}
+                  priority
+                />
+              </div>
+            );
+          })()}
+
+        {remainingCircles.length === 1 &&
+          (() => {
+            const circle = remainingCircles[0];
+            const stats = getCircleStats(circle.id);
+            return (
+              <div className="sc-fade-up">
+                <CircleCard
+                  circle={circle}
+                  avatar={circleAvatarsById[circle.id]}
+                  memberCount={stats.memberCount}
+                  mediaCount={stats.mediaCount}
+                  coverStatus={stats.coverStatus}
+                  variant="duo"
+                  isOwned={circle.owner_id === currentUserId}
+                  toneIndex={1}
+                />
+              </div>
+            );
+          })()}
+
+        {remainingCircles.length >= 2 && (
+          <section aria-label="More circles">
+            <div className="mb-3 flex items-baseline justify-between">
+              <h3 className="text-soft-ink text-[11px] font-semibold tracking-[0.07em] uppercase">
+                More circles
+              </h3>
+              <span className="text-soft-ink text-xs tabular-nums">
+                {remainingCircles.length}
+              </span>
+            </div>
+            <ul className="grid grid-cols-2 gap-3">
+              {remainingCircles.map((circle, index) => {
+                const stats = getCircleStats(circle.id);
+                return (
+                  <li
+                    key={circle.id}
+                    className="sc-fade-up min-w-0"
+                    style={{
+                      animationDelay: `${Math.min((index + 1) * 35, 175)}ms`,
+                    }}
+                  >
+                    <CircleCard
+                      circle={circle}
+                      avatar={circleAvatarsById[circle.id]}
+                      memberCount={stats.memberCount}
+                      mediaCount={stats.mediaCount}
+                      coverStatus={stats.coverStatus}
+                      variant="mobile-grid"
+                      isOwned={circle.owner_id === currentUserId}
+                      toneIndex={index + 1}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         )}
+      </div>
+
+      {/* Tablet & Desktop editorial layout (preserved) */}
+      <div className="hidden space-y-8 md:block">
+        {owned.length > 0 &&
+          renderGroup(
+            "owned-circles-heading",
+            "Circles you own",
+            owned,
+            true,
+            true,
+          )}
+
+        {joined.length > 0 &&
+          renderGroup(
+            "joined-circles-heading",
+            "Circles you joined",
+            joined,
+            false,
+            owned.length === 0,
+          )}
+      </div>
     </div>
   );
 }

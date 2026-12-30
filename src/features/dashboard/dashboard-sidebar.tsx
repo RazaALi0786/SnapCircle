@@ -76,7 +76,7 @@ export function DashboardSidebar({
             className={`focus-visible:ring-ring/50 flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 ${
               isDashboardActive
                 ? "border border-[var(--dashboard-terracotta-border)] bg-[var(--dashboard-terracotta-soft)] text-[var(--dashboard-terracotta-ink)]"
-                : "text-ink/85 hover:bg-white/60 hover:text-ink"
+                : "text-ink/85 hover:text-ink hover:bg-white/60"
             }`}
           >
             <LayoutGrid aria-hidden="true" className="size-4 shrink-0" />
@@ -105,7 +105,10 @@ export function DashboardSidebar({
             onClick={onNavigate}
             className="text-ink/85 hover:text-ink focus-visible:ring-ring/50 flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none hover:bg-white/60 focus-visible:ring-2"
           >
-            <Plus aria-hidden="true" className="text-soft-ink size-4 shrink-0" />
+            <Plus
+              aria-hidden="true"
+              className="text-soft-ink size-4 shrink-0"
+            />
             <span>Create circle</span>
           </Link>
 
@@ -116,7 +119,7 @@ export function DashboardSidebar({
             className={`focus-visible:ring-ring/50 flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 ${
               isProfileActive
                 ? "border border-[var(--dashboard-terracotta-border)] bg-[var(--dashboard-terracotta-soft)] text-[var(--dashboard-terracotta-ink)]"
-                : "text-ink/85 hover:bg-white/60 hover:text-ink"
+                : "text-ink/85 hover:text-ink hover:bg-white/60"
             }`}
           >
             <User
@@ -135,28 +138,36 @@ export function DashboardSidebar({
               Circles
             </p>
             <ul className="space-y-0.5">
-              {circles.map((circle) => (
-                <li key={circle.id}>
-                  <Link
-                    href={`/circles/${circle.id}`}
-                    onClick={onNavigate}
-                    className="group text-ink/80 hover:text-ink focus-visible:ring-ring/50 flex min-h-9 items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] transition-colors outline-none hover:bg-white/60 focus-visible:ring-2"
-                  >
-                    <CircleAvatar
-                      name={circle.name}
-                      avatarType={circle.avatarType}
-                      avatarPresetId={circle.avatarPresetId}
-                      customImageUrl={circle.customImageUrl}
-                      tone={circle.isOwned ? "owned" : "joined"}
-                      size="xs"
-                      decorative
-                    />
-                    <span className="min-w-0 flex-1 truncate font-medium">
-                      {circle.name}
-                    </span>
-                  </Link>
-                </li>
-              ))}
+              {circles.map((circle) => {
+                const isCircleActive = pathname === `/circles/${circle.id}`;
+                return (
+                  <li key={circle.id}>
+                    <Link
+                      href={`/circles/${circle.id}`}
+                      aria-current={isCircleActive ? "page" : undefined}
+                      onClick={onNavigate}
+                      className={`group focus-visible:ring-ring/50 flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] transition-colors outline-none focus-visible:ring-2 sm:min-h-9 ${
+                        isCircleActive
+                          ? "bg-[var(--dashboard-terracotta-soft)] text-[var(--dashboard-terracotta-ink)]"
+                          : "text-ink/80 hover:text-ink hover:bg-white/60"
+                      }`}
+                    >
+                      <CircleAvatar
+                        name={circle.name}
+                        avatarType={circle.avatarType}
+                        avatarPresetId={circle.avatarPresetId}
+                        customImageUrl={circle.customImageUrl}
+                        tone={circle.isOwned ? "owned" : "joined"}
+                        size="xs"
+                        decorative
+                      />
+                      <span className="min-w-0 flex-1 truncate font-medium">
+                        {circle.name}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}
@@ -173,7 +184,7 @@ export function DashboardSidebar({
             decorative
           />
           <div className="min-w-0 flex-1">
-            <p className="text-ink truncate text-sm font-medium leading-tight">
+            <p className="text-ink truncate text-sm leading-tight font-medium">
               {displayName}
             </p>
             {email && (

@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Circle, Menu, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Circle, Images, LayoutGrid, Menu, Plus, User, X } from "lucide-react";
 import { AccountMenu } from "@/components/shared/account-menu";
 import { JoinCircleEntry } from "@/features/circles/join-circle-entry";
 import {
@@ -39,6 +40,10 @@ export function DashboardShell({
   children,
 }: DashboardShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const pathname = usePathname();
+  const isDashboardActive = pathname === "/dashboard";
+  const isProfileActive = pathname === "/profile";
+  const isNewCircleActive = pathname === "/circles/new";
   const drawerId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -198,7 +203,7 @@ export function DashboardShell({
       )}
 
       {/* Main workspace offset past fixed sidebar on laptop/desktop */}
-      <div className="flex min-h-screen min-w-0 flex-col lg:pl-60 xl:pl-64">
+      <div className="flex min-h-screen min-w-0 flex-col pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-60 xl:pl-64">
         {/* Desktop utility bar housing existing popovers without sidebar clipping */}
         <header className="border-line/80 bg-canvas/90 sticky top-0 z-20 hidden h-16 items-center justify-between gap-4 border-b px-6 backdrop-blur-md lg:flex xl:px-8">
           <p className="text-soft-ink text-xs font-medium tracking-[0.06em] uppercase">
@@ -232,6 +237,62 @@ export function DashboardShell({
           </aside>
         </div>
       </div>
+
+      {/* Thumb-friendly mobile & tablet bottom navigation */}
+      <nav
+        aria-label="Mobile navigation"
+        className="border-line/85 bg-canvas/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-4 px-2 py-1">
+          <Link
+            href="/dashboard"
+            aria-current={isDashboardActive ? "page" : undefined}
+            className={`focus-visible:ring-ring/50 flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 ${
+              isDashboardActive
+                ? "text-[var(--dashboard-terracotta-ink)]"
+                : "text-soft-ink hover:text-ink"
+            }`}
+          >
+            <LayoutGrid aria-hidden="true" className="size-4.5" />
+            <span>Home</span>
+          </Link>
+          <a
+            href={
+              isDashboardActive
+                ? "#dashboard-circles"
+                : "/dashboard#dashboard-circles"
+            }
+            className="text-soft-ink hover:text-ink focus-visible:ring-ring/50 flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2"
+          >
+            <Images aria-hidden="true" className="size-4.5" />
+            <span>Circles</span>
+          </a>
+          <Link
+            href="/circles/new"
+            aria-current={isNewCircleActive ? "page" : undefined}
+            className={`focus-visible:ring-ring/50 flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 ${
+              isNewCircleActive
+                ? "text-[var(--dashboard-terracotta-ink)]"
+                : "text-soft-ink hover:text-ink"
+            }`}
+          >
+            <Plus aria-hidden="true" className="size-4.5" />
+            <span>New</span>
+          </Link>
+          <Link
+            href="/profile"
+            aria-current={isProfileActive ? "page" : undefined}
+            className={`focus-visible:ring-ring/50 flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 ${
+              isProfileActive
+                ? "text-[var(--dashboard-terracotta-ink)]"
+                : "text-soft-ink hover:text-ink"
+            }`}
+          >
+            <User aria-hidden="true" className="size-4.5" />
+            <span>Profile</span>
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }

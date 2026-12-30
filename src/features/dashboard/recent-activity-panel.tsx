@@ -100,8 +100,8 @@ function renderEventDescription(item: DashboardActivityItem) {
     const noun = item.mediaType === "video" ? "a video" : "a photo";
     return (
       <>
-        <span className="text-ink font-medium">{actor}</span> uploaded {noun}{" "}
-        to <span className="text-ink font-medium">{item.circleName}</span>
+        <span className="text-ink font-medium">{actor}</span> uploaded {noun} to{" "}
+        <span className="text-ink font-medium">{item.circleName}</span>
       </>
     );
   }
@@ -146,7 +146,7 @@ export function RecentActivityPanel({
     return (
       <div>
         {header}
-        <div className="border-line/80 bg-[#fffefa]/70 rounded-lg border px-4 py-4">
+        <div className="border-line/80 rounded-lg border bg-[#fffefa]/70 px-4 py-4">
           <p className="text-soft-ink flex items-start gap-2 text-xs leading-5">
             <AlertCircle
               aria-hidden="true"
@@ -167,7 +167,7 @@ export function RecentActivityPanel({
         {header}
         <div
           role="status"
-          className="border-line/80 bg-[#fffefa]/70 rounded-lg border px-4 py-4"
+          className="border-line/80 rounded-lg border bg-[#fffefa]/70 px-4 py-4"
         >
           <p className="text-soft-ink flex items-start gap-2 text-xs leading-5">
             <AlertCircle
@@ -197,15 +197,15 @@ export function RecentActivityPanel({
         {hasPartialFailure && (
           <p
             role="status"
-            className="border-line bg-[#f3efe8]/80 text-soft-ink mb-3 rounded-lg border px-3.5 py-2.5 text-xs leading-5"
+            className="border-line text-soft-ink mb-3 rounded-lg border bg-[#f3efe8]/80 px-3.5 py-2.5 text-xs leading-5"
           >
             {feed!.warnings.join(" ")}
           </p>
         )}
-        <div className="border-line/80 bg-[#fffefa]/60 rounded-lg border px-4 py-6 text-center">
+        <div className="border-line/80 rounded-lg border bg-[#fffefa]/60 px-4 py-6 text-center">
           <span
             aria-hidden="true"
-            className="bg-[#f3e6de] text-[var(--dashboard-terracotta-ink)] mx-auto grid size-9 place-items-center rounded-full"
+            className="mx-auto grid size-9 place-items-center rounded-full bg-[#f3e6de] text-[var(--dashboard-terracotta-ink)]"
           >
             <Activity className="size-4" />
           </span>
@@ -231,7 +231,7 @@ export function RecentActivityPanel({
       {hasPartialFailure && (
         <p
           role="status"
-          className="border-line bg-[#f3efe8]/80 text-soft-ink mb-3.5 rounded-lg border px-3 py-2 text-[11px] leading-4.5"
+          className="border-line text-soft-ink mb-3.5 rounded-lg border bg-[#f3efe8]/80 px-3 py-2 text-[11px] leading-4.5"
         >
           Some activity sources could not be loaded. Refresh to try again.
         </p>
@@ -257,7 +257,7 @@ export function RecentActivityPanel({
             >
               <Link
                 href={`/circles/${item.circleId}`}
-                className="group focus-visible:ring-ring/50 -mx-2 flex min-h-11 items-start gap-3 rounded-lg px-2 py-3 transition-colors outline-none hover:bg-[#fffefa]/85 focus-visible:ring-2"
+                className="group focus-visible:ring-ring/50 -mx-2 flex min-h-12 items-start gap-3 rounded-lg px-2 py-3 transition-colors outline-none hover:bg-[#fffefa]/85 focus-visible:ring-2 active:bg-[#fffefa]"
               >
                 <span
                   aria-hidden="true"

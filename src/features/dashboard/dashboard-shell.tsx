@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Circle, Images, LayoutGrid, Menu, Plus, User, X } from "lucide-react";
 import { AccountMenu } from "@/components/shared/account-menu";
 import { JoinCircleEntry } from "@/features/circles/join-circle-entry";
@@ -44,6 +44,8 @@ export function DashboardShell({
   const isDashboardActive = pathname === "/dashboard";
   const isProfileActive = pathname === "/profile";
   const isNewCircleActive = pathname === "/circles/new";
+  const router = useRouter();
+  const renewedThumbnails = useRef(false);
   const drawerId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -223,6 +225,21 @@ export function DashboardShell({
         {/* Three-zone on xl+ (main + 320px right rail); stacked below main on < xl */}
         <div className="min-w-0 flex-1 xl:grid xl:grid-cols-[minmax(0,1fr)_320px]">
           <main
+            onErrorCapture={(event) => {
+              const image = event.target;
+              if (
+                !(image instanceof HTMLImageElement) ||
+                !image.hasAttribute("data-circle-thumbnail")
+              ) {
+                return;
+              }
+
+              // Cards and hero share a single batched, authenticated refresh.
+              if (!renewedThumbnails.current) {
+                renewedThumbnails.current = true;
+                router.refresh();
+              }
+            }}
             id="dashboard-main"
             className="min-w-0 px-4 py-5 sm:px-6 lg:px-8 lg:py-6"
           >

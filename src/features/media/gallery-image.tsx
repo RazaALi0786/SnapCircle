@@ -9,6 +9,7 @@ type GalleryImageProps = {
   width: number | null;
   height: number | null;
   priority: boolean;
+  onError: () => void;
   sizes?: string;
   onNaturalDimensions?: (width: number, height: number) => void;
 };
@@ -19,6 +20,7 @@ export function GalleryImage({
   width,
   height,
   priority,
+  onError,
   sizes = "(min-width: 1536px) 20vw, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw",
   onNaturalDimensions,
 }: GalleryImageProps) {
@@ -73,7 +75,10 @@ export function GalleryImage({
             }
           }
         }}
-        onError={() => setHasError(true)}
+        onError={() => {
+          setHasError(true);
+          onError();
+        }}
         className="sc-photo-in relative z-[1] block h-auto w-full transition-transform duration-500 ease-out motion-reduce:transition-none sm:group-hover:scale-[1.022]"
       />
     </div>

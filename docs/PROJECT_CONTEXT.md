@@ -101,15 +101,25 @@ Circle deletion attempts avatar cleanup after the database deletion.
    The processor claims work, reads the original and creates WebP thumbnails
    and previews with maximum edges of 480 and 1600 px. Claim tokens guard
    completion and failure updates. HEIC decoding depends on codec support.
+   The uploader observes the response for up to 60 seconds. Late responses
+   share a follow-up gallery refresh. A preview error leaves the upload
+   successful and shows a separate notice. Browsing never starts processing.
 5. [Gallery loading](../src/features/media/gallery-data.ts) uses 24-item keyset
    pages. Recent sorts by creation time then ID descending. Custom sorts first
    by ascending display order with nulls last, then uses the same tie-breakers.
    The first query tries custom order. Missing ordering support falls back to
    recent. Signed gallery links last one hour. Original downloads request a
    separate 60-second attachment link with a sanitized filename.
-6. Gallery and dashboard reads still sign original paths. Derivative generation
-   alone does not reduce display traffic. Media deletion removes the original
-   before the database RPC. Recovery and derivative cleanup remain open.
+6. Dashboard cards and hero share ready thumbnail URLs. Gallery pages batch
+   sign ready thumbnails and previews plus video paths under authenticated
+   Storage RLS. The filmstrip reuses thumbnails. Only the active image uses
+   its preview, and only explicit playback mounts a video. Missing derivatives
+   never trigger original image requests. An explicit original download stays
+   available even without a preview.
+7. On load errors the dashboard refreshes once per mount. The gallery renews
+   each item and variant at most once per mount, rechecking authentication
+   and reading completed metadata under membership RLS. Media deletion still
+   removes the original before the database RPC. Cleanup remains open.
 
 ## Dashboard and jobs
 
@@ -117,7 +127,7 @@ Circle deletion attempts avatar cleanup after the database deletion.
 then loads summaries, recent activity and circle avatars in parallel.
 `get_dashboard_circle_summaries` uses SECURITY INVOKER and returns counts,
 video presence and up to four image IDs per circle. The server resolves paths
-in a batch and signs previews for up to 24 circles. A missing RPC triggers
+in a batch and signs thumbnails for up to 24 circles. A missing RPC triggers
 legacy queries with their own caps. The hero interleaves up to six images.
 Activity combines uploads, joins and circle creation, capped at 12 entries.
 

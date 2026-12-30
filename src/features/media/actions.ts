@@ -14,6 +14,8 @@ import {
 } from "@/features/media/schemas";
 import {
   galleryPageRequestSchema,
+  galleryPaths,
+  GALLERY_SIGNED_URL_TTL_SECONDS,
   loadCircleGalleryPage,
   type LoadGalleryPageResult,
 } from "@/features/media/gallery-data";
@@ -784,6 +786,43 @@ export async function loadCircleGalleryPageAction(
       error: "More memories could not be loaded right now. Please retry.",
     };
   }
+}
+
+// Re-read the completed row under membership RLS on every renewal. Neither
+// the object path nor the bucket comes from the client.
+export async function renewGalleryUrlAction(
+  mediaId: unknown,
+  variant: "thumbnail" | "preview" | "video",
+): Promise<string | null> {
+  const id = mediaIdSchema.safeParse(mediaId);
+  if (
+    !id.success ||
+    (variant !== "thumbnail" && variant !== "preview" && variant !== "video")
+  ) {
+    return null;
+  }
+
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return null;
+
+  const { data: row, error } = await supabase
+    .from("media")
+    .select(
+      "id, circle_id, media_type, storage_path, derivative_status, thumb_path, preview_path",
+    )
+    .eq("id", id.data)
+    .eq("upload_status", "completed")
+    .maybeSingle();
+  if (error || !row) return null;
+
+  const path = galleryPaths(row.circle_id, row)[variant];
+  if (!path) return null;
+
+  const result = await supabase.storage
+    .from("circle-media")
+    .createSignedUrl(path, GALLERY_SIGNED_URL_TTL_SECONDS);
+  return result.error ? null : (result.data?.signedUrl ?? null);
 }
 
 export async function getOriginalDownloadUrlAction(

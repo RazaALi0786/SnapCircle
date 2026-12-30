@@ -62,9 +62,10 @@ operation. Detailed runtime coverage remains open below.
       real uploads or deletions. Check page loss, flicker and concurrent mutations.
 - [ ] **Cursor consistency.** Align client and PostgreSQL tie-breakers, timestamp
       precision and null order. Check for gaps or duplicates when switching modes.
-- [ ] **Derivative delivery.** Prefer authorized ready thumbnails for tiles and
-      previews for viewing. Preserve original downloads, handle pending/failed
-      states and measure bytes transferred on mobile before and after.
+- [x] **Derivative delivery.** Use ready thumbnails for tiles and previews for
+      viewing. Keep original downloads available during processing or failure.
+- [ ] **Delivery verification.** Measure real mobile traffic on an approved
+      deployment. Exercise expired links, revoked access and new upload outcomes.
 - [ ] **Recovery scheduling.** Establish whether an external worker already
       runs. Verify stale-claim recovery, bounded retries and exhausted jobs before
       adding any schedule. Confirm keepalive execution independently from worker runs.

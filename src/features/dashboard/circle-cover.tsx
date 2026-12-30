@@ -34,6 +34,7 @@ function CoverTile({
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#eae8df]">
       <Image
+        data-circle-thumbnail=""
         src={src}
         alt=""
         fill

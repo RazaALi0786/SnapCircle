@@ -173,6 +173,7 @@ function MobileHeroCarousel({
             >
               <div className="relative h-full w-full overflow-hidden rounded-[3px] bg-[#eae8df]">
                 <Image
+                  data-circle-thumbnail=""
                   src={url}
                   alt=""
                   fill
@@ -455,6 +456,7 @@ export function OrbitalHero({
                       {isDesktopViewport === true && url ? (
                         <div className="relative h-full w-full overflow-hidden rounded-[3px] bg-[#eae8df]">
                           <Image
+                            data-circle-thumbnail=""
                             src={url}
                             alt=""
                             fill
@@ -511,6 +513,7 @@ export function OrbitalHero({
                 <div className="border-line/90 relative aspect-[4/5] w-[124px] overflow-hidden rounded-[6px] border bg-[#fffefa] p-1 shadow-[0_8px_18px_-12px_rgba(37,39,34,0.22)]">
                   <div className="relative h-full w-full overflow-hidden rounded-[3px] bg-[#eae8df]">
                     <Image
+                      data-circle-thumbnail=""
                       src={usableUrls[0]}
                       alt=""
                       fill

@@ -1,3 +1,4 @@
+import { readyDerivative } from "@/features/media/delivery";
 import type { createClient } from "@/lib/supabase/server";
 import {
   isCircleAvatarPresetId,
@@ -13,8 +14,7 @@ import {
 type ServerSupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
 export type DashboardResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; error: string };
+  { ok: true; data: T } | { ok: false; error: string };
 
 export type DashboardCircle = {
   id: string;
@@ -62,9 +62,7 @@ export type DashboardCoverPreviews = {
 };
 
 export type DashboardActivityType =
-  | "media_uploaded"
-  | "member_joined"
-  | "circle_created";
+  "media_uploaded" | "member_joined" | "circle_created";
 
 export type DashboardActivityItem = {
   id: string;
@@ -150,7 +148,8 @@ export async function getDashboardCircles(
       });
       return {
         ok: false,
-        error: "Your circles could not be loaded. Refresh the page to try again.",
+        error:
+          "Your circles could not be loaded. Refresh the page to try again.",
       };
     }
 
@@ -425,7 +424,7 @@ export async function getDashboardCoverPreviews(
     async (circleId) => {
       let { data: imageRows, error: imageError } = await supabase
         .from("media")
-        .select("storage_path")
+        .select("id, thumb_path, derivative_status")
         .eq("circle_id", circleId)
         .eq("upload_status", "completed")
         .eq("media_type", "image")
@@ -438,7 +437,7 @@ export async function getDashboardCoverPreviews(
       if (imageError?.code === "42703") {
         const fallbackImages = await supabase
           .from("media")
-          .select("storage_path")
+          .select("id, thumb_path, derivative_status")
           .eq("circle_id", circleId)
           .eq("upload_status", "completed")
           .eq("media_type", "image")
@@ -462,11 +461,21 @@ export async function getDashboardCoverPreviews(
         };
       }
 
-      const paths = (imageRows ?? []).map((row) => row.storage_path as string);
-      if (paths.length > 0) {
+      const paths = (imageRows ?? [])
+        .map((row) =>
+          readyDerivative(
+            circleId,
+            row.id,
+            row.derivative_status,
+            "thumb",
+            row.thumb_path,
+          ),
+        )
+        .filter((path): path is string => path !== null);
+      if (imageRows?.length) {
         return {
           circleId,
-          ok: true as const,
+          ok: paths.length > 0,
           paths,
           hasVideoOnly: false,
         };
@@ -593,10 +602,7 @@ export async function getDashboardCoverPreviews(
 
       // If Supabase returned fewer entries than requested or reported errors
       // without matching paths, ensure signingError stays set.
-      if (
-        signingFailedCircleIds.length > 0 &&
-        signingError === null
-      ) {
+      if (signingFailedCircleIds.length > 0 && signingError === null) {
         signingError = "Some cover previews could not be loaded right now.";
       }
 
@@ -824,7 +830,9 @@ export async function getDashboardCircleSummaries(
   if (previewIdList.length > 0) {
     const { data: mediaRows, error: mediaLookupError } = await supabase
       .from("media")
-      .select("id, storage_path")
+      .select("id, derivative_status, thumb_path")
+      .eq("upload_status", "completed")
+      .eq("media_type", "image")
       .in("id", previewIdList);
 
     if (mediaLookupError) {
@@ -836,21 +844,22 @@ export async function getDashboardCircleSummaries(
       signingError = "Some cover previews could not be loaded right now.";
       failedPreviewCircleIds.push(...previewIdsByCircle.keys());
     } else {
-      const pathByMediaId = new Map<string, string>();
-      for (const row of (mediaRows ?? []) as {
-        id: string;
-        storage_path: string;
-      }[]) {
-        if (row.id && row.storage_path) {
-          pathByMediaId.set(row.id, row.storage_path);
-        }
-      }
+      const rowsById = new Map((mediaRows ?? []).map((row) => [row.id, row]));
 
       for (const [circleId, mediaIds] of previewIdsByCircle.entries()) {
         const resolvedPaths: string[] = [];
         let missingPath = false;
         for (const id of mediaIds) {
-          const storagePath = pathByMediaId.get(id);
+          const row = rowsById.get(id);
+          const storagePath =
+            row &&
+            readyDerivative(
+              circleId,
+              id,
+              row.derivative_status,
+              "thumb",
+              row.thumb_path,
+            );
           if (storagePath) {
             resolvedPaths.push(storagePath);
             uniquePathsToSign.add(storagePath);

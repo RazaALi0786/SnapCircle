@@ -1,3 +1,4 @@
+import { readyDerivative, type DerivativeStatus } from "./delivery";
 import { z } from "zod";
 import { getFallbackDisplayName } from "@/features/profile/display-name";
 import type { createClient } from "@/lib/supabase/server";
@@ -19,6 +20,9 @@ export type CircleMediaRow = {
   id: string;
   uploader_id: string;
   storage_path: string;
+  thumb_path: string | null;
+  preview_path: string | null;
+  derivative_status: DerivativeStatus;
   original_filename: string;
   media_type: "image" | "video";
   width: number | null;
@@ -36,8 +40,35 @@ export type GalleryPageItem = {
   display_order: number | null;
   created_at: string;
   uploaderName: string;
-  signedUrl: string | null;
+  derivativeStatus: DerivativeStatus;
+  thumbnailUrl: string | null;
+  previewUrl: string | null;
+  videoUrl: string | null;
 };
+
+export function galleryPaths(
+  circleId: string,
+  row: Pick<
+    CircleMediaRow,
+    | "id"
+    | "media_type"
+    | "storage_path"
+    | "derivative_status"
+    | "thumb_path"
+    | "preview_path"
+  >,
+) {
+  const { id, derivative_status: status } = row;
+  if (row.media_type === "video") {
+    return { thumbnail: null, preview: null, video: row.storage_path };
+  }
+
+  return {
+    thumbnail: readyDerivative(circleId, id, status, "thumb", row.thumb_path),
+    preview: readyDerivative(circleId, id, status, "preview", row.preview_path),
+    video: null,
+  };
+}
 
 export const galleryCursorSchema = z.object({
   id: z.string().uuid(),
@@ -112,14 +143,17 @@ export async function loadCircleGalleryPage(
     pageSize?: number;
   },
 ): Promise<LoadGalleryPageResult> {
-  const pageSize = Math.min(Math.max(1, options.pageSize ?? GALLERY_PAGE_SIZE), 50);
+  const pageSize = Math.min(
+    Math.max(1, options.pageSize ?? GALLERY_PAGE_SIZE),
+    50,
+  );
   const fetchLimit = pageSize + 1;
 
   let orderingAvailable = true;
   let query = supabase
     .from("media")
     .select(
-      "id, uploader_id, storage_path, original_filename, media_type, width, height, display_order, created_at",
+      "id, uploader_id, storage_path, derivative_status, thumb_path, preview_path, original_filename, media_type, width, height, display_order, created_at",
     )
     .eq("circle_id", options.circleId)
     .eq("upload_status", "completed");
@@ -147,7 +181,7 @@ export async function loadCircleGalleryPage(
     let fallbackQuery = supabase
       .from("media")
       .select(
-        "id, uploader_id, storage_path, original_filename, media_type, width, height, created_at",
+        "id, uploader_id, storage_path, derivative_status, thumb_path, preview_path, original_filename, media_type, width, height, created_at",
       )
       .eq("circle_id", options.circleId)
       .eq("upload_status", "completed")
@@ -210,7 +244,10 @@ export async function loadCircleGalleryPage(
     ),
   ];
 
-  const storagePaths = pageRows.map((row) => row.storage_path);
+  const paths = pageRows.map((row) => galleryPaths(options.circleId, row));
+  const storagePaths = paths.flatMap(({ thumbnail, preview, video }) =>
+    [thumbnail, preview, video].filter((path): path is string => path !== null),
+  );
 
   const [profilesOutcome, signedOutcome] = await Promise.all([
     missingUploaderIds.length > 0
@@ -219,9 +256,11 @@ export async function loadCircleGalleryPage(
           .select("id, username")
           .in("id", missingUploaderIds)
       : Promise.resolve({ data: [], error: null }),
-    supabase.storage
-      .from("circle-media")
-      .createSignedUrls(storagePaths, GALLERY_SIGNED_URL_TTL_SECONDS),
+    storagePaths.length
+      ? supabase.storage
+          .from("circle-media")
+          .createSignedUrls(storagePaths, GALLERY_SIGNED_URL_TTL_SECONDS)
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
   if (profilesOutcome.error) {
@@ -248,7 +287,7 @@ export async function loadCircleGalleryPage(
     console.error("Failed to sign circle gallery page URLs", {
       circleId: options.circleId,
       pathCount: storagePaths.length,
-      error: signedOutcome.error.message,
+      status: signedOutcome.error.name,
     });
     signedUrlsError = "Shared media could not be loaded right now.";
   } else {
@@ -271,7 +310,9 @@ export async function loadCircleGalleryPage(
     ? getFallbackDisplayName(options.currentUser.email)
     : null;
 
-  const items: GalleryPageItem[] = pageRows.map((row) => ({
+  const signed = (path: string | null) =>
+    path ? (signedUrlByPath.get(path) ?? null) : null;
+  const items: GalleryPageItem[] = pageRows.map((row, index) => ({
     id: row.id,
     original_filename: row.original_filename,
     media_type: row.media_type,
@@ -284,7 +325,10 @@ export async function loadCircleGalleryPage(
       (options.currentUser && row.uploader_id === options.currentUser.id
         ? (selfFallback ?? "Former member")
         : "Former member"),
-    signedUrl: signedUrlByPath.get(row.storage_path) ?? null,
+    derivativeStatus: row.derivative_status,
+    thumbnailUrl: signed(paths[index].thumbnail),
+    previewUrl: signed(paths[index].preview),
+    videoUrl: signed(paths[index].video),
   }));
 
   const lastRow = pageRows[pageRows.length - 1];

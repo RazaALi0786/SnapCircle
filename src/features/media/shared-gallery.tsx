@@ -8,18 +8,6 @@ import {
   type GalleryViewerItem,
 } from "@/features/media/gallery-viewer";
 
-export type CircleMediaItem = {
-  id: string;
-  uploader_id: string;
-  storage_path: string;
-  original_filename: string;
-  media_type: "image" | "video";
-  width: number | null;
-  height: number | null;
-  display_order: number | null;
-  created_at: string;
-};
-
 type SharedGalleryProps = {
   circleId: string;
   items: GalleryViewerItem[];

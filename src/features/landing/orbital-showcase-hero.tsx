@@ -132,12 +132,12 @@ export function OrbitalShowcaseHero() {
       aria-labelledby="landing-hero-heading"
       className="relative overflow-x-clip"
     >
-      <div className="sc-shell grid items-center gap-7 pt-6 pb-9 sm:gap-8 sm:pt-8 sm:pb-11 md:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] md:gap-8 md:py-9 lg:gap-10 lg:py-10">
+      <div className="sc-shell grid items-center gap-7 pt-6 pb-9 sm:gap-8 sm:pt-8 sm:pb-11 md:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)] md:gap-6 md:py-9 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] lg:gap-10 lg:py-10 xl:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]">
         {/* Left editorial typography */}
         <div className="sc-fade-up relative z-10 max-w-[490px]">
           <h1
             id="landing-hero-heading"
-            className="font-display text-ink text-[40px] leading-[1.04] tracking-[-0.02em] text-balance min-[360px]:text-[44px] sm:text-[56px] lg:text-[64px] xl:text-[70px]"
+            className="font-display text-ink text-[40px] leading-[1.04] tracking-[-0.02em] text-balance min-[360px]:text-[44px] min-[860px]:text-[52px] sm:text-[56px] md:text-[44px] lg:text-[56px] xl:text-[70px]"
           >
             The good days,
             <br />

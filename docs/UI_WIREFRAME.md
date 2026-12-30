@@ -116,6 +116,8 @@ sequence determines placement. A visual row can contain nonconsecutive items.
 - The column count is capped by item count. Images retain their aspect ratio.
   A temporary 4:3 placeholder reserves space when dimensions are missing.
   Tiles expose filename, uploader and date to assistive technology.
+  Photo tiles and dashboard covers use 480px maximum-edge thumbnails.
+  Preparing and unavailable states remain openable for original downloads.
 - Initial pages contain up to 24 items. **Load more memories** appends another
   page. Recent and Custom switch the ordering when available. Partial lists
   can require a fresh first page when switching modes.
@@ -129,7 +131,9 @@ sequence determines placement. A visual row can contain nonconsecutive items.
 
 - The dark modal presents a contained image or video, filename, position,
   original download, close control and owner-only delete action. The filmstrip
-  shows a window of loaded items around the selection.
+  reuses grid thumbnails around the selection. Photos use a 1600px
+  maximum-edge preview. Video tiles and the viewer show a play affordance
+  until an explicit **Play video** action loads the video.
 - Previous/next controls, left/right arrows, Home, End and horizontal swipes
   navigate loaded items. Tab stays in the dialog. Escape dismisses the active
   layer. Deletion uses a nested confirmation dialog.

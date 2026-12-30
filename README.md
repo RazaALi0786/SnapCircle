@@ -71,8 +71,9 @@ Use the existing [npm scripts](package.json) from the repository root.
 | `npm run start`        | Serve an existing production build                 |
 
 Follow [AGENTS.md](AGENTS.md) for task ownership, branch protection and
-scope-appropriate checks. There is no npm test script. Review the exact diff
-and use approved accounts for runtime checks.
+scope-appropriate checks. Run `node --test tests/media-delivery.test.mjs`
+on Node 24 for derivative path and gallery layout regression tests. There is
+no npm test script. Use approved accounts for runtime checks.
 
 ## Quick smoke test
 
@@ -81,9 +82,14 @@ and use approved accounts for runtime checks.
    with a test mailbox and sign back in with the new password.
 2. Create a circle in one browser profile. Join from another with an invitation.
    Check both dashboard groups and confirm owner controls are restricted.
-3. Upload a small image, open it in the viewer and download the original.
-   Refresh both sessions. Remove the test member and check that new private
-   requests are denied.
+3. Upload a small image. Wait for its preview, then inspect network requests
+   without recording signed URLs. Covers, grid and filmstrip use thumbnails.
+   Opening the image fetches a preview. Compare an explicit original download
+   with the source file. Check that a failed preview still permits download.
+4. Navigate to a video in the viewer. Verify no video bytes transfer until
+   **Play video**. Check that navigation away stops playback.
+5. Refresh both sessions. Remove the test member and verify new gallery,
+   URL renewal and original download requests are denied.
 
 See the [roadmap](docs/ROADMAP.md) for deeper test cases and open risks,
 [project context](docs/PROJECT_CONTEXT.md) for system behavior and deployment

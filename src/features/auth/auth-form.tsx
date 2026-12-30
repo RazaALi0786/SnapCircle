@@ -144,7 +144,7 @@ export function AuthForm({
             type="text"
             label="Username"
             autoComplete="username"
-            placeholder="e.g. maya_lin"
+            placeholder="e.g. butool_k"
             required
             minLength={2}
             maxLength={24}

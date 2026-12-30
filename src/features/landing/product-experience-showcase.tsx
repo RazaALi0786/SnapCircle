@@ -117,6 +117,16 @@ export function ProductExperienceShowcase() {
       : a.recentOrder - b.recentOrder,
   );
 
+  // Pack mobile showcase photos into two balanced columns by estimated height
+  // so landscape cards never leave empty vertical gaps beside a portrait card.
+  const mobileColumns: [typeof orderedPhotos, typeof orderedPhotos] = [[], []];
+  const mobileColumnHeights: [number, number] = [0, 0];
+  for (const photo of orderedPhotos) {
+    const colIndex = mobileColumnHeights[0] <= mobileColumnHeights[1] ? 0 : 1;
+    mobileColumns[colIndex].push(photo);
+    mobileColumnHeights[colIndex] += photo.aspect === "portrait" ? 1.56 : 0.98;
+  }
+
   const activeLightboxPhoto = orderedPhotos[lightboxIndex] ?? orderedPhotos[0];
 
   function handleTabKeyDown(
@@ -296,7 +306,7 @@ export function ProductExperienceShowcase() {
                   <div className="border-line/90 flex items-center justify-between gap-4 rounded-xl border bg-[#fffefa] p-4 sm:p-5">
                     <div className="min-w-0">
                       <p className="font-display text-ink text-[28px] leading-none sm:text-[34px]">
-                        Welcome back, Maya.
+                        Welcome back, Butool.
                       </p>
                       <p className="text-soft-ink mt-1.5 text-xs sm:text-[13px]">
                         3 sample circles · 73 original-quality memories
@@ -480,7 +490,51 @@ export function ProductExperienceShowcase() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 sm:gap-3.5 md:grid-flow-dense md:grid-cols-[minmax(0,0.88fr)_minmax(0,1fr)_minmax(0,1fr)] md:grid-rows-2">
+              {/* Mobile balanced two-column masonry (zero row-span gaps or orphan card) */}
+              <div className="grid grid-cols-2 items-start gap-3 md:hidden">
+                {mobileColumns.map((column, colIdx) => (
+                  <div
+                    key={`mobile-col-${colIdx}`}
+                    className="flex min-w-0 flex-col gap-3"
+                  >
+                    {column.map((photo) => {
+                      const isPortrait = photo.aspect === "portrait";
+                      return (
+                        <button
+                          key={photo.id}
+                          type="button"
+                          onClick={() => openPhotoInLightbox(photo.id)}
+                          aria-label={`Open ${photo.title} in lightbox preview`}
+                          className="group focus-visible:ring-olive/50 flex w-full cursor-pointer flex-col text-left outline-none focus-visible:ring-2"
+                        >
+                          <div
+                            className={`relative w-full overflow-hidden rounded-[5px] bg-[#e2dfd5] ${
+                              isPortrait ? "aspect-[3/4]" : "aspect-[4/3]"
+                            }`}
+                          >
+                            <Image
+                              src={photo.src}
+                              alt={photo.alt}
+                              fill
+                              sizes="46vw"
+                              className="object-cover transition-transform duration-500 ease-out group-active:scale-[0.98] motion-reduce:transition-none"
+                            />
+                          </div>
+                          <p className="text-ink mt-1.5 truncate text-xs font-medium">
+                            {photo.title}
+                          </p>
+                          <p className="text-soft-ink truncate text-[11px]">
+                            {photo.photographer} · {photo.dateLabel}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+
+              {/* Tablet & Desktop journal grid (preserved) */}
+              <div className="hidden gap-3.5 md:grid md:grid-flow-dense md:grid-cols-[minmax(0,0.88fr)_minmax(0,1fr)_minmax(0,1fr)] md:grid-rows-2">
                 {orderedPhotos.map((photo) => {
                   const isPortrait = photo.aspect === "portrait";
                   return (

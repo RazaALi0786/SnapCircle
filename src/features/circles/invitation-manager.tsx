@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import { Check, Copy, Link2, RotateCw } from "lucide-react";
 import { AutoDismissNotice } from "@/components/shared/auto-dismiss-notice";
 import { ConfirmActionButton } from "@/components/shared/confirm-action-button";
@@ -25,17 +25,44 @@ type InvitationManagerProps = {
 
 const initialState: CircleActionState = {};
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+const subscribeNoop = () => () => {};
+const getClientHydratedSnapshot = () => true;
+const getServerHydratedSnapshot = () => false;
+
+const utcDateTimeFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "UTC",
+});
+
+function formatExpiryDate(value: string, useLocalTimeZone: boolean) {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return value;
+  if (!useLocalTimeZone) {
+    return `${utcDateTimeFormatter.format(date)} UTC`;
+  }
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).format(date);
 }
 
 export function InvitationManager({
   circleId,
   invitations,
 }: InvitationManagerProps) {
+  const isHydrated = useSyncExternalStore(
+    subscribeNoop,
+    getClientHydratedSnapshot,
+    getServerHydratedSnapshot,
+  );
   const [state, formAction, isPending] = useActionState(
     createInvitationAction,
     initialState,
@@ -156,7 +183,10 @@ export function InvitationManager({
                       {isRevoked ? "Revoked" : isExpired ? "Expired" : "Active"}
                     </p>
                     <p className="text-soft-ink mt-1 text-xs">
-                      Expires {formatDate(invitation.expires_at)}
+                      Expires{" "}
+                      <time dateTime={invitation.expires_at}>
+                        {formatExpiryDate(invitation.expires_at, isHydrated)}
+                      </time>
                     </p>
                   </div>
                   {!isRevoked && !isExpired && (

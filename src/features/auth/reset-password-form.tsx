@@ -119,7 +119,7 @@ export function ResetPasswordForm({
             <CheckCircle2 aria-hidden="true" className="size-5" />
           </span>
           <div className="space-y-2.5">
-            <h1 className="font-display text-ink text-[44px] leading-[0.98] tracking-[-0.02em] text-balance">
+            <h1 className="font-display text-ink text-[34px] leading-[1.08] tracking-[-0.018em] text-balance sm:text-[40px]">
               You’re all set.
             </h1>
             <p className="text-soft-ink max-w-[38ch] text-sm leading-6">
@@ -145,7 +145,7 @@ export function ResetPasswordForm({
             <ClockAlert aria-hidden="true" className="size-5" />
           </span>
           <div className="space-y-2.5">
-            <h1 className="font-display text-ink text-[42px] leading-[0.98] tracking-[-0.02em] text-balance sm:text-[46px]">
+            <h1 className="font-display text-ink text-[34px] leading-[1.08] tracking-[-0.018em] text-balance sm:text-[38px]">
               This reset link isn’t active.
             </h1>
             <p className="text-soft-ink max-w-[38ch] text-sm leading-6">
@@ -168,7 +168,7 @@ export function ResetPasswordForm({
       ) : (
         <>
           <div className="space-y-3">
-            <h1 className="font-display text-ink text-[44px] leading-[0.98] tracking-[-0.02em] text-balance sm:text-[50px]">
+            <h1 className="font-display text-ink text-[34px] leading-[1.08] tracking-[-0.018em] text-balance sm:text-[40px]">
               Choose a new password.
             </h1>
             <p className="text-soft-ink max-w-[38ch] text-sm leading-6">

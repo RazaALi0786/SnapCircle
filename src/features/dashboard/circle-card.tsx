@@ -76,7 +76,7 @@ export function CircleCard({
                 {isOwned ? "Owned" : "Joined"}
               </span>
             </div>
-            <h3 className="font-display text-ink mt-1.5 line-clamp-2 text-[20px] leading-[1.06] break-words">
+            <h3 className="font-display text-ink mt-1.5 line-clamp-2 text-[18px] leading-[1.15] break-words">
               {circle.name}
             </h3>
           </div>
@@ -133,10 +133,10 @@ export function CircleCard({
                 <h3
                   className={`text-ink min-w-0 break-words ${
                     isFeatured
-                      ? "font-display text-[32px] leading-[1.0] sm:text-[42px]"
+                      ? "font-display text-[28px] leading-[1.1] sm:text-[34px]"
                       : variant === "duo"
-                        ? "font-display text-[28px] leading-[1.06]"
-                        : "font-display text-[25px] leading-[1.08]"
+                        ? "font-display text-[24px] leading-[1.12]"
+                        : "font-display text-[22px] leading-[1.14]"
                   }`}
                 >
                   {circle.name}

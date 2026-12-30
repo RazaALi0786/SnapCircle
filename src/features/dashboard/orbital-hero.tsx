@@ -47,28 +47,32 @@ const DESKTOP_PLATE_SLOTS: PlateSlot[] = [
     startAngle: "-135deg",
     orbit: "primary",
     duration: "52s",
-    sizeClass: "h-[78px] w-[62px] lg:h-[90px] lg:w-[72px] xl:h-[98px] xl:w-[78px]",
+    sizeClass:
+      "h-[78px] w-[62px] lg:h-[90px] lg:w-[72px] xl:h-[98px] xl:w-[78px]",
     rotationClass: "-rotate-[6deg]",
   },
   {
     startAngle: "-45deg",
     orbit: "primary",
     duration: "52s",
-    sizeClass: "h-[60px] w-[80px] lg:h-[70px] lg:w-[94px] xl:h-[76px] xl:w-[102px]",
+    sizeClass:
+      "h-[60px] w-[80px] lg:h-[70px] lg:w-[94px] xl:h-[76px] xl:w-[102px]",
     rotationClass: "rotate-[5deg]",
   },
   {
     startAngle: "135deg",
     orbit: "primary",
     duration: "52s",
-    sizeClass: "h-[60px] w-[80px] lg:h-[70px] lg:w-[94px] xl:h-[76px] xl:w-[102px]",
+    sizeClass:
+      "h-[60px] w-[80px] lg:h-[70px] lg:w-[94px] xl:h-[76px] xl:w-[102px]",
     rotationClass: "rotate-[4deg]",
   },
   {
     startAngle: "45deg",
     orbit: "primary",
     duration: "52s",
-    sizeClass: "h-[78px] w-[62px] lg:h-[90px] lg:w-[72px] xl:h-[98px] xl:w-[78px]",
+    sizeClass:
+      "h-[78px] w-[62px] lg:h-[90px] lg:w-[72px] xl:h-[98px] xl:w-[78px]",
     rotationClass: "-rotate-[5deg]",
   },
   {
@@ -193,7 +197,7 @@ function MobileHeroCarousel({
       onTouchStart={pauseForTouch}
       onTouchEnd={() => scheduleResume(1400)}
       onTouchCancel={() => scheduleResume(700)}
-      className="sc-hero-marquee-viewport sc-scrollbar-none w-full min-w-0 py-2 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] [touch-action:pan-x_pan-y] [-webkit-mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
+      className="sc-hero-marquee-viewport sc-scrollbar-none w-full min-w-0 [touch-action:pan-x_pan-y] [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] py-2 [-webkit-mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
     >
       <div
         className={`sc-hero-marquee-track ${
@@ -303,7 +307,7 @@ export function OrbitalHero({
             Private archive
           </p>
 
-          <h1 className="font-display text-ink mt-2 text-[32px] leading-[1.02] tracking-[-0.015em] break-words min-[400px]:text-[36px] sm:text-[46px] sm:leading-[0.98] xl:text-[54px]">
+          <h1 className="font-display text-ink mt-2 text-[30px] leading-[1.08] tracking-[-0.015em] break-words min-[400px]:text-[34px] sm:text-[42px] sm:leading-[1.06] xl:text-[48px]">
             Welcome back, {displayName}.
           </h1>
 
@@ -363,7 +367,7 @@ export function OrbitalHero({
               className={buttonVariants({
                 size: "lg",
                 className:
-                  "bg-ink hover:bg-[#3a3e36] h-10 rounded-full px-4 text-white active:scale-[0.98] sm:px-5",
+                  "bg-ink h-10 rounded-full px-4 text-white hover:bg-[#3a3e36] active:scale-[0.98] sm:px-5",
               })}
             >
               <Plus aria-hidden="true" />
@@ -399,10 +403,7 @@ export function OrbitalHero({
             </div>
           </div>
 
-          <div
-            ref={planeRef}
-            className="sc-orbit-plane relative h-full w-full"
-          >
+          <div ref={planeRef} className="sc-orbit-plane relative h-full w-full">
             {/* Subtle elliptical orbital rings */}
             <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center">
               <span className="sc-orbit-ring block h-[220px] w-[220px] rounded-full border border-[var(--dashboard-terracotta-border)] lg:h-[268px] lg:w-[268px] xl:h-[304px] xl:w-[304px]" />
@@ -425,7 +426,8 @@ export function OrbitalHero({
             {/* Orbiting photo plates (counter-rotated so every photo stays upright) */}
             {DESKTOP_PLATE_SLOTS.map((slot, index) => {
               const url = usableUrls[index];
-              const tone = FALLBACK_MAT_TONES[index % FALLBACK_MAT_TONES.length];
+              const tone =
+                FALLBACK_MAT_TONES[index % FALLBACK_MAT_TONES.length];
               const isSecondary = slot.orbit === "secondary";
 
               return (
@@ -554,7 +556,7 @@ export function OrbitalHero({
               {[0, 1, 2].map((idx) => (
                 <div
                   key={idx}
-                  className={`aspect-[4/5] w-full min-w-0 rounded-[6px] border border-line/70 bg-[#efeee8] ${
+                  className={`border-line/70 aspect-[4/5] w-full min-w-0 rounded-[6px] border bg-[#efeee8] ${
                     idx === 0
                       ? "-rotate-2"
                       : idx === 2

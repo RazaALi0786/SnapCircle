@@ -64,12 +64,17 @@ function PresetArtwork({
           focusable="false"
         >
           <rect width="64" height="64" fill="#f3e6de" />
-          <path
-            d="M17 64V35a15 15 0 0 1 30 0v29H17Z"
-            fill="#b86646"
-          />
+          <path d="M17 64V35a15 15 0 0 1 30 0v29H17Z" fill="#b86646" />
           <circle cx="32" cy="22" r="4" fill="#f7f6f1" opacity="0.85" />
-          <rect x="25" y="42" width="14" height="22" rx="7" fill="#f3e6de" opacity="0.45" />
+          <rect
+            x="25"
+            y="42"
+            width="14"
+            height="22"
+            rx="7"
+            fill="#f3e6de"
+            opacity="0.45"
+          />
         </svg>
       );
 
@@ -84,7 +89,11 @@ function PresetArtwork({
           <rect width="64" height="64" fill="#eaece3" />
           <circle cx="39" cy="21" r="8" fill="#c79e69" opacity="0.9" />
           <path d="M0 44c12-10 24-10 38 0s20 8 26 2v18H0V44Z" fill="#65705a" />
-          <path d="M0 50c14-8 26-4 40 2s18 2 24-2v14H0V50Z" fill="#4f5846" opacity="0.5" />
+          <path
+            d="M0 50c14-8 26-4 40 2s18 2 24-2v14H0V50Z"
+            fill="#4f5846"
+            opacity="0.5"
+          />
         </svg>
       );
 
@@ -97,8 +106,22 @@ function PresetArtwork({
           focusable="false"
         >
           <rect width="64" height="64" fill="#ece8df" />
-          <circle cx="32" cy="32" r="22" fill="none" stroke="#9e998d" strokeWidth="1.5" />
-          <circle cx="35" cy="29" r="14" fill="none" stroke="#65705a" strokeWidth="1.5" />
+          <circle
+            cx="32"
+            cy="32"
+            r="22"
+            fill="none"
+            stroke="#9e998d"
+            strokeWidth="1.5"
+          />
+          <circle
+            cx="35"
+            cy="29"
+            r="14"
+            fill="none"
+            stroke="#65705a"
+            strokeWidth="1.5"
+          />
           <circle cx="28" cy="36" r="7" fill="#b86646" opacity="0.82" />
         </svg>
       );
@@ -161,13 +184,20 @@ function PresetArtwork({
           focusable="false"
         >
           <rect width="64" height="64" fill="#f4efe6" />
-          <circle cx="32" cy="32" r="24" fill="none" stroke="#e0d6c6" strokeWidth="1.5" />
+          <circle
+            cx="32"
+            cy="32"
+            r="24"
+            fill="none"
+            stroke="#e0d6c6"
+            strokeWidth="1.5"
+          />
           <text
             x="32"
             y="41"
             textAnchor="middle"
             fill="#252722"
-            fontFamily="var(--font-instrument-serif), Georgia, serif"
+            fontFamily="var(--font-newsreader), Georgia, serif"
             fontSize="31"
           >
             {initial}
@@ -202,9 +232,30 @@ function PresetArtwork({
           focusable="false"
         >
           <rect width="64" height="64" fill="#f5f0e6" />
-          <ellipse cx="32" cy="43" rx="18" ry="11" fill="#8f8b7f" opacity="0.55" />
-          <ellipse cx="30" cy="30" rx="13" ry="9" fill="#c99f62" opacity="0.9" />
-          <ellipse cx="34" cy="19" rx="7" ry="5" fill="#b86646" opacity="0.85" />
+          <ellipse
+            cx="32"
+            cy="43"
+            rx="18"
+            ry="11"
+            fill="#8f8b7f"
+            opacity="0.55"
+          />
+          <ellipse
+            cx="30"
+            cy="30"
+            rx="13"
+            ry="9"
+            fill="#c99f62"
+            opacity="0.9"
+          />
+          <ellipse
+            cx="34"
+            cy="19"
+            rx="7"
+            ry="5"
+            fill="#b86646"
+            opacity="0.85"
+          />
         </svg>
       );
   }
@@ -266,7 +317,7 @@ export function UserAvatar({
         <span
           aria-hidden="true"
           className={cn(
-            "text-olive font-semibold leading-none",
+            "text-olive leading-none font-semibold",
             config.textClass,
           )}
         >

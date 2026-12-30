@@ -77,10 +77,10 @@ export default function Home() {
             <div className="relative mx-auto max-w-xl">
               <h2
                 id="closing-cta-heading"
-                className="font-display text-ink text-[38px] leading-[1.0] tracking-[-0.02em] text-balance sm:text-[52px]"
+                className="font-display text-ink text-[34px] leading-[1.08] tracking-[-0.018em] text-balance sm:text-[44px]"
               >
                 Keep the next good day{" "}
-                <span className="text-olive italic">together.</span>
+                <span className="text-olive">together.</span>
               </h2>
               <p className="text-soft-ink mx-auto mt-3.5 max-w-[44ch] text-sm leading-6 sm:text-[15px]">
                 Create a private circle for your next trip, dinner, or weekend.

@@ -95,7 +95,7 @@ export function ForgotPasswordForm({ configured }: ForgotPasswordFormProps) {
   return (
     <AuthShell backHref="/login" backLabel="Back to log in">
       <div className="space-y-3">
-        <h1 className="font-display text-ink text-[44px] leading-[0.98] tracking-[-0.02em] text-balance sm:text-[50px]">
+        <h1 className="font-display text-ink text-[34px] leading-[1.08] tracking-[-0.018em] text-balance sm:text-[40px]">
           Reset your password.
         </h1>
         <p className="text-soft-ink max-w-[38ch] text-sm leading-6">

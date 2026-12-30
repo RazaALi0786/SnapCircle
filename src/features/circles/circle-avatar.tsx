@@ -111,7 +111,11 @@ function CirclePresetArtwork({
             strokeWidth="1.5"
           />
           <polygon points="32,14 37,32 32,29 27,32" fill="#b86646" />
-          <polygon points="32,50 27,32 32,35 37,32" fill="#65705a" opacity="0.82" />
+          <polygon
+            points="32,50 27,32 32,35 37,32"
+            fill="#65705a"
+            opacity="0.82"
+          />
           <circle cx="32" cy="32" r="2.5" fill="#f4efe6" />
         </svg>
       );
@@ -127,7 +131,11 @@ function CirclePresetArtwork({
           <rect width="64" height="64" fill="#e6eae0" />
           <circle cx="44" cy="19" r="5.5" fill="#d4b07e" opacity="0.85" />
           <path d="M0 49 L21 26 L38 45 L49 33 L64 49 V64 H0 Z" fill="#65705a" />
-          <path d="M0 54 L26 36 L44 50 L64 42 V64 H0 Z" fill="#4f5846" opacity="0.52" />
+          <path
+            d="M0 54 L26 36 L44 50 L64 42 V64 H0 Z"
+            fill="#4f5846"
+            opacity="0.52"
+          />
         </svg>
       );
 
@@ -157,14 +165,7 @@ function CirclePresetArtwork({
         >
           <rect width="64" height="64" fill="#f3e6de" />
           <g transform="rotate(-10 32 32)">
-            <rect
-              x="12"
-              y="21"
-              width="40"
-              height="22"
-              rx="3"
-              fill="#b86646"
-            />
+            <rect x="12" y="21" width="40" height="22" rx="3" fill="#b86646" />
             <line
               x1="24"
               y1="23"
@@ -174,8 +175,24 @@ function CirclePresetArtwork({
               strokeWidth="1.5"
               strokeDasharray="2.5 2.5"
             />
-            <rect x="29" y="28" width="16" height="2.5" rx="1.25" fill="#f3e6de" opacity="0.85" />
-            <rect x="29" y="34" width="10" height="2" rx="1" fill="#f3e6de" opacity="0.6" />
+            <rect
+              x="29"
+              y="28"
+              width="16"
+              height="2.5"
+              rx="1.25"
+              fill="#f3e6de"
+              opacity="0.85"
+            />
+            <rect
+              x="29"
+              y="34"
+              width="10"
+              height="2"
+              rx="1"
+              fill="#f3e6de"
+              opacity="0.6"
+            />
           </g>
         </svg>
       );
@@ -190,7 +207,11 @@ function CirclePresetArtwork({
         >
           <rect width="64" height="64" fill="#f5ede3" />
           <path d="M16 64 V34 a16 16 0 0 1 32 0 V64 Z" fill="#c98e6e" />
-          <path d="M22 64 V36 a10 10 0 0 1 20 0 V64 Z" fill="#f5ede3" opacity="0.88" />
+          <path
+            d="M22 64 V36 a10 10 0 0 1 20 0 V64 Z"
+            fill="#f5ede3"
+            opacity="0.88"
+          />
           <circle cx="32" cy="36" r="5" fill="#d3a36a" />
         </svg>
       );
@@ -238,9 +259,21 @@ function CirclePresetArtwork({
             stroke="#b9bdb0"
             strokeWidth="1.5"
           />
-          <rect x="17" y="21" width="30" height="17" rx="1.5" fill="#65705a" opacity="0.88" />
+          <rect
+            x="17"
+            y="21"
+            width="30"
+            height="17"
+            rx="1.5"
+            fill="#65705a"
+            opacity="0.88"
+          />
           <circle cx="25" cy="27" r="2.8" fill="#f3e6de" />
-          <path d="M17 38 L29 29 L38 35 L47 28 V38 Z" fill="#4f5846" opacity="0.65" />
+          <path
+            d="M17 38 L29 29 L38 35 L47 28 V38 Z"
+            fill="#4f5846"
+            opacity="0.65"
+          />
           <rect x="17" y="42" width="14" height="2" rx="1" fill="#d6d2c7" />
         </svg>
       );
@@ -269,7 +302,7 @@ function CirclePresetArtwork({
             y="42"
             textAnchor="middle"
             fill="#4f5846"
-            fontFamily="var(--font-instrument-serif), Georgia, serif"
+            fontFamily="var(--font-newsreader), Georgia, serif"
             fontSize="32"
           >
             {initial}
@@ -338,7 +371,7 @@ export function CircleAvatar({
       ) : (
         <span
           aria-hidden="true"
-          className={cn("font-semibold leading-none", config.textClass)}
+          className={cn("leading-none font-semibold", config.textClass)}
         >
           {initial}
         </span>

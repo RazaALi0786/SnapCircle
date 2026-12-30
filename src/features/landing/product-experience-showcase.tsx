@@ -167,10 +167,9 @@ export function ProductExperienceShowcase() {
         <div className="mx-auto max-w-2xl text-center">
           <h2
             id="showcase-heading"
-            className="font-display text-ink text-[38px] leading-[1.0] tracking-[-0.02em] text-balance sm:text-[50px] lg:text-[56px]"
+            className="font-display text-ink text-[36px] leading-[1.06] tracking-[-0.018em] text-balance sm:text-[46px] lg:text-[50px]"
           >
-            Built for memories,{" "}
-            <span className="text-olive italic">not feeds.</span>
+            Built for memories, <span className="text-olive">not feeds.</span>
           </h2>
           <p className="text-soft-ink mx-auto mt-3.5 max-w-[54ch] text-sm leading-6 sm:text-[15px]">
             Explore an interactive preview using sample photographs. Switch
@@ -305,7 +304,7 @@ export function ProductExperienceShowcase() {
                 <div className="p-4 sm:p-6">
                   <div className="border-line/90 flex items-center justify-between gap-4 rounded-xl border bg-[#fffefa] p-4 sm:p-5">
                     <div className="min-w-0">
-                      <p className="font-display text-ink text-[28px] leading-none sm:text-[34px]">
+                      <p className="font-display text-ink text-[26px] leading-[1.1] sm:text-[32px]">
                         Welcome back, Butool.
                       </p>
                       <p className="text-soft-ink mt-1.5 text-xs sm:text-[13px]">
@@ -397,7 +396,7 @@ export function ProductExperienceShowcase() {
                             <p className="text-ink/60 text-[10px] font-semibold tracking-[0.06em] uppercase">
                               {circle.role === "Owned" ? "Owned" : "Joined"}
                             </p>
-                            <p className="font-display text-ink mt-0.5 truncate text-[22px] leading-tight">
+                            <p className="font-display text-ink mt-0.5 truncate text-[20px] leading-[1.15]">
                               {circle.name}
                             </p>
                             <p className="text-soft-ink mt-1.5 flex items-center gap-3 text-[11.5px] tabular-nums">

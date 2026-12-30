@@ -137,11 +137,11 @@ export function OrbitalShowcaseHero() {
         <div className="sc-fade-up relative z-10 max-w-[490px]">
           <h1
             id="landing-hero-heading"
-            className="font-display text-ink text-[44px] leading-[0.94] tracking-[-0.025em] text-balance min-[360px]:text-[48px] sm:text-[68px] lg:text-[86px]"
+            className="font-display text-ink text-[40px] leading-[1.04] tracking-[-0.02em] text-balance min-[360px]:text-[44px] sm:text-[56px] lg:text-[64px] xl:text-[70px]"
           >
             The good days,
             <br />
-            kept <span className="text-olive italic">together.</span>
+            kept <span className="text-olive">together.</span>
           </h1>
 
           <p className="text-soft-ink mt-3.5 max-w-[38ch] text-[15px] leading-[1.6] sm:mt-6 sm:text-[16px] sm:leading-[1.64]">
@@ -296,7 +296,7 @@ export function OrbitalShowcaseHero() {
                 className="text-olive mb-1 size-3.5 sm:size-4"
                 strokeWidth={2}
               />
-              <span className="font-display text-ink text-[19px] leading-[1.0] italic min-[390px]:text-[21px] sm:text-[25px] lg:text-[28px]">
+              <span className="font-display text-ink text-[18px] leading-[1.08] min-[390px]:text-[19px] sm:text-[22px] lg:text-[25px]">
                 Your circle
               </span>
               <span className="text-soft-ink mt-1 text-[8.5px] font-semibold tracking-[0.08em] uppercase sm:text-[9.5px]">

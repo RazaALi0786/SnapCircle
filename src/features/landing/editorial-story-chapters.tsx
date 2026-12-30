@@ -112,7 +112,7 @@ export function EditorialStoryChapters() {
               aria-hidden="true"
               className="text-soft-ink size-4 shrink-0"
             />
-            <span className="text-ink min-w-0 flex-1 truncate font-mono text-[11px]">
+            <span className="text-ink min-w-0 flex-1 truncate text-[11px] tabular-nums">
               snapcircle.app/join/coastal-weekend-sample
             </span>
             <button
@@ -162,7 +162,7 @@ export function EditorialStoryChapters() {
                   className="object-cover"
                 />
               </div>
-              <figcaption className="text-soft-ink flex items-center justify-between pt-2 font-mono text-[10px]">
+              <figcaption className="text-soft-ink flex items-center justify-between pt-2 text-[10.5px] tabular-nums">
                 <span>{photo.resolution}</span>
                 <span>{photo.fileSize}</span>
               </figcaption>
@@ -246,7 +246,7 @@ export function EditorialStoryChapters() {
       <div className="max-w-xl">
         <h2
           id="story-heading"
-          className="font-display text-ink text-[36px] leading-[1.02] tracking-[-0.02em] text-balance sm:text-[46px]"
+          className="font-display text-ink text-[34px] leading-[1.08] tracking-[-0.018em] text-balance sm:text-[42px]"
         >
           Every roll deserves a quiet place to land.
         </h2>
@@ -277,7 +277,7 @@ export function EditorialStoryChapters() {
                   }`}
                 >
                   <h3
-                    className={`font-display text-[30px] leading-[1.08] transition-colors ${
+                    className={`font-display text-[26px] leading-[1.14] transition-colors sm:text-[28px] ${
                       isActive ? "text-ink" : "text-ink/75"
                     }`}
                   >
@@ -309,7 +309,7 @@ export function EditorialStoryChapters() {
         {CHAPTERS.map((chapter, idx) => (
           <div key={chapter.id} className="space-y-4">
             <div className="space-y-1.5">
-              <h3 className="font-display text-ink text-[30px] leading-[1.06]">
+              <h3 className="font-display text-ink text-[26px] leading-[1.12]">
                 {chapter.title}
               </h3>
               <p className="text-soft-ink max-w-[52ch] text-sm leading-6">

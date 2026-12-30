@@ -302,7 +302,7 @@ export default async function CircleDetailPage({
               <p className="text-olive text-[11px] font-semibold tracking-[0.07em] uppercase">
                 Private circle
               </p>
-              <h1 className="font-display text-ink mt-1 text-[36px] leading-[0.98] tracking-[-0.015em] break-words min-[390px]:text-[42px] sm:mt-1.5 sm:text-[58px] sm:leading-[0.95] lg:text-[64px]">
+              <h1 className="font-display text-ink mt-1 text-[34px] leading-[1.06] tracking-[-0.018em] break-words min-[390px]:text-[38px] sm:mt-1.5 sm:text-[48px] sm:leading-[1.04] lg:text-[54px]">
                 {circle.name}
               </h1>
               {circle.description && (

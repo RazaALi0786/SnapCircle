@@ -126,7 +126,7 @@ export function AuthForm({
   return (
     <AuthShell backHref="/" backLabel="Home">
       <div className="space-y-1">
-        <h1 className="font-display text-ink text-[36px] leading-[0.98] tracking-[-0.02em] text-balance sm:text-[42px]">
+        <h1 className="font-display text-ink text-[34px] leading-[1.08] tracking-[-0.018em] text-balance sm:text-[38px]">
           {isSignup ? "Make room for memories." : "Good to have you back."}
         </h1>
         <p className="text-soft-ink max-w-[38ch] text-[13px] leading-5">

@@ -124,7 +124,7 @@ export function AuthShell({ backHref, backLabel, children }: AuthShellProps) {
           </div>
 
           <figcaption className="relative z-10 flex flex-wrap items-end justify-between gap-4 border-t border-[#e2ded3] pt-4">
-            <p className="font-display text-ink max-w-xs text-[28px] leading-[1.03] tracking-[-0.015em] italic lg:text-[32px]">
+            <p className="font-display text-ink max-w-xs text-[26px] leading-[1.12] tracking-[-0.012em] lg:text-[30px]">
               Every view belongs in the story.
             </p>
             <span className="text-soft-ink text-[11px]">

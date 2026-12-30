@@ -137,26 +137,26 @@ export function OrbitalShowcaseHero() {
         <div className="sc-fade-up relative z-10 max-w-[490px]">
           <h1
             id="landing-hero-heading"
-            className="font-display text-ink text-[46px] leading-[0.92] tracking-[-0.025em] text-balance min-[360px]:text-[50px] sm:text-[68px] lg:text-[86px]"
+            className="font-display text-ink text-[44px] leading-[0.94] tracking-[-0.025em] text-balance min-[360px]:text-[48px] sm:text-[68px] lg:text-[86px]"
           >
             The good days,
             <br />
             kept <span className="text-olive italic">together.</span>
           </h1>
 
-          <p className="text-soft-ink mt-4 max-w-[38ch] text-[15px] leading-[1.64] sm:mt-6 sm:text-[16px]">
+          <p className="text-soft-ink mt-3.5 max-w-[38ch] text-[15px] leading-[1.6] sm:mt-6 sm:text-[16px] sm:leading-[1.64]">
             A private home for the photos and videos you make with your favorite
             people. Every camera, every original file, orbiting one shared
             journal.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2.5 sm:mt-8">
+          <div className="mt-5 flex flex-col gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2.5">
             <Link
               href="/signup"
               className={buttonVariants({
                 size: "lg",
                 className:
-                  "group bg-ink focus-visible:ring-olive/40 h-11 rounded-full px-6 text-[14px] font-medium whitespace-nowrap text-[#fffefa] shadow-[0_12px_28px_-16px_rgba(37,39,34,0.48)] transition-[background-color,transform] duration-200 hover:bg-[#363932] focus-visible:ring-3 active:scale-[0.99] motion-reduce:transition-none sm:h-12",
+                  "group bg-ink focus-visible:ring-olive/40 h-12 w-full rounded-full px-6 text-[14px] font-medium whitespace-nowrap text-[#fffefa] shadow-[0_12px_28px_-16px_rgba(37,39,34,0.48)] transition-[background-color,transform] duration-200 hover:bg-[#363932] focus-visible:ring-3 active:scale-[0.99] motion-reduce:transition-none sm:w-auto",
               })}
             >
               Start your circle
@@ -167,7 +167,7 @@ export function OrbitalShowcaseHero() {
             </Link>
             <a
               href="#inside-snapcircle"
-              className="group text-ink hover:text-olive focus-visible:ring-olive/40 inline-flex min-h-10 items-center gap-1.5 rounded-full py-2 text-sm font-medium whitespace-nowrap underline decoration-transparent underline-offset-4 transition-colors outline-none hover:decoration-current/40 focus-visible:ring-2"
+              className="group text-ink hover:text-olive focus-visible:ring-olive/40 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full py-2 text-sm font-medium whitespace-nowrap underline decoration-transparent underline-offset-4 transition-colors outline-none hover:decoration-current/40 focus-visible:ring-2 sm:justify-start"
             >
               <span>See how it works</span>
               <ArrowDownRight
@@ -177,7 +177,7 @@ export function OrbitalShowcaseHero() {
             </a>
           </div>
 
-          <p className="border-line/80 text-soft-ink mt-6 flex items-center gap-2 border-t pt-4 text-xs leading-5 sm:mt-9">
+          <p className="border-line/80 text-soft-ink mt-4 flex items-center gap-2 border-t pt-3.5 text-xs leading-5 sm:mt-9 sm:pt-4">
             <span
               aria-hidden="true"
               className="size-1.5 shrink-0 rounded-full bg-[#b86646]"
@@ -186,8 +186,98 @@ export function OrbitalShowcaseHero() {
           </p>
         </div>
 
-        {/* Right living Orbital Chronicle stage */}
-        <div className="relative mx-auto flex w-full max-w-[660px] flex-col items-center">
+        {/* Mobile layered editorial photo collage (calm, tactile, no oversized rotating orbit) */}
+        <div className="relative mx-auto w-full max-w-[380px] pt-1 md:hidden">
+          <div className="relative h-[228px] w-full min-[360px]:h-[252px]">
+            <button
+              type="button"
+              onClick={() => setSelectedId(SHOWCASE_PHOTOS[1].id)}
+              aria-pressed={selectedId === SHOWCASE_PHOTOS[1].id}
+              aria-label={`Inspect sample memory: ${SHOWCASE_PHOTOS[1].title}`}
+              className={`border-line/95 focus-visible:ring-olive/50 absolute top-5 left-0 z-10 w-[40%] -rotate-6 cursor-pointer overflow-hidden rounded-[6px] border bg-[#fffefa] p-1 shadow-[0_14px_26px_-16px_rgba(37,39,34,0.3)] transition-transform duration-200 outline-none focus-visible:ring-2 active:scale-[0.98] ${
+                selectedId === SHOWCASE_PHOTOS[1].id
+                  ? "z-30 border-[#b86646]"
+                  : ""
+              }`}
+            >
+              <div className="relative aspect-[3/4] overflow-hidden rounded-[3px] bg-[#e2dfd5]">
+                <Image
+                  src={SHOWCASE_PHOTOS[1].src}
+                  alt={SHOWCASE_PHOTOS[1].alt}
+                  fill
+                  priority
+                  sizes="150px"
+                  className="object-cover"
+                />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedId(SHOWCASE_PHOTOS[2].id)}
+              aria-pressed={selectedId === SHOWCASE_PHOTOS[2].id}
+              aria-label={`Inspect sample memory: ${SHOWCASE_PHOTOS[2].title}`}
+              className={`border-line/95 focus-visible:ring-olive/50 absolute right-0 bottom-3 z-10 w-[48%] rotate-5 cursor-pointer overflow-hidden rounded-[6px] border bg-[#fffefa] p-1 shadow-[0_14px_26px_-16px_rgba(37,39,34,0.3)] transition-transform duration-200 outline-none focus-visible:ring-2 active:scale-[0.98] ${
+                selectedId === SHOWCASE_PHOTOS[2].id
+                  ? "z-30 border-[#b86646]"
+                  : ""
+              }`}
+            >
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[3px] bg-[#e2dfd5]">
+                <Image
+                  src={SHOWCASE_PHOTOS[2].src}
+                  alt={SHOWCASE_PHOTOS[2].alt}
+                  fill
+                  sizes="180px"
+                  className="object-cover"
+                />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedId(SHOWCASE_PHOTOS[0].id)}
+              aria-pressed={selectedId === SHOWCASE_PHOTOS[0].id}
+              aria-label={`Inspect sample memory: ${SHOWCASE_PHOTOS[0].title}`}
+              className={`border-line/95 focus-visible:ring-olive/50 absolute top-0 left-1/2 z-20 w-[62%] -translate-x-1/2 rotate-1 cursor-pointer overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_20px_36px_-18px_rgba(37,39,34,0.34)] transition-transform duration-200 outline-none focus-visible:ring-2 active:scale-[0.98] ${
+                selectedId === SHOWCASE_PHOTOS[0].id ? "border-[#b86646]" : ""
+              }`}
+            >
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[3px] bg-[#e2dfd5]">
+                <Image
+                  src={SHOWCASE_PHOTOS[0].src}
+                  alt={SHOWCASE_PHOTOS[0].alt}
+                  fill
+                  priority
+                  sizes="230px"
+                  className="object-cover"
+                />
+              </div>
+            </button>
+          </div>
+
+          <div className="border-line/90 mt-2 flex items-center gap-2.5 rounded-full border bg-[#fffefa]/90 px-3 py-1.5 shadow-[0_8px_20px_-16px_rgba(37,39,34,0.22)]">
+            <div className="relative size-7 shrink-0 overflow-hidden rounded-[4px] bg-[#e2dfd5]">
+              <Image
+                src={selectedPhoto.src}
+                alt=""
+                fill
+                sizes="28px"
+                className="object-cover"
+              />
+            </div>
+            <p
+              aria-live="polite"
+              className="text-ink min-w-0 flex-1 truncate text-xs"
+            >
+              <span className="font-medium">{selectedPhoto.title}</span>
+              <span className="text-soft-ink"> · {selectedPhoto.circle}</span>
+            </p>
+          </div>
+        </div>
+
+        {/* Tablet & Desktop living Orbital Chronicle stage (preserved) */}
+        <div className="relative mx-auto hidden w-full max-w-[660px] flex-col items-center md:flex">
           {/* Ambient soft warm wash behind orbit */}
           <div
             aria-hidden="true"

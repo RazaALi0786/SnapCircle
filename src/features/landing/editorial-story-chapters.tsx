@@ -122,7 +122,7 @@ export function EditorialStoryChapters() {
                 window.setTimeout(() => setCopiedDemo(false), 1800);
               }}
               aria-label="Preview copy invitation action"
-              className="border-line text-ink hover:border-olive/40 focus-visible:ring-olive/40 inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border bg-[#fffefa] px-3 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2"
+              className="border-line text-ink hover:border-olive/40 focus-visible:ring-olive/40 inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border bg-[#fffefa] px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-2 sm:h-8 sm:text-[11px]"
             >
               {copiedDemo ? (
                 <>

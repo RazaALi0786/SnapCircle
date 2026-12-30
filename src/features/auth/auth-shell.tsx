@@ -166,7 +166,50 @@ export function AuthShell({ backHref, backLabel, children }: AuthShellProps) {
           </Link>
         </header>
 
-        <div className="sc-fade-up mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-start pt-6 pb-6 sm:pt-10 md:justify-center md:py-3">
+        <div className="sc-fade-up mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-start pt-3 pb-6 sm:pt-8 md:justify-center md:py-3">
+          {/* Compact cohesive memory collage on mobile */}
+          <div
+            aria-hidden="true"
+            className="mb-5 flex items-center justify-center md:hidden"
+          >
+            <div className="relative h-[86px] w-[212px]">
+              <div className="border-line/95 absolute top-2 left-0 w-[68px] -rotate-8 overflow-hidden rounded-[5px] border bg-[#fffefa] p-0.5 shadow-[0_8px_18px_-10px_rgba(37,39,34,0.28)]">
+                <div className="relative aspect-[3/4] overflow-hidden rounded-[3px] bg-[#e2dfd5]">
+                  <Image
+                    src={AUTH_PRINT_LEFT.src}
+                    alt=""
+                    fill
+                    sizes="68px"
+                    className="object-cover"
+                  />
+                </div>
+              </div>
+              <div className="border-line/95 absolute top-3 right-0 w-[76px] rotate-7 overflow-hidden rounded-[5px] border bg-[#fffefa] p-0.5 shadow-[0_8px_18px_-10px_rgba(37,39,34,0.28)]">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-[3px] bg-[#e2dfd5]">
+                  <Image
+                    src={AUTH_PRINT_RIGHT.src}
+                    alt=""
+                    fill
+                    sizes="76px"
+                    className="object-cover"
+                  />
+                </div>
+              </div>
+              <div className="border-line/95 absolute top-0 left-1/2 z-10 w-[96px] -translate-x-1/2 -rotate-1 overflow-hidden rounded-[5px] border bg-[#fffefa] p-1 shadow-[0_12px_24px_-12px_rgba(37,39,34,0.32)]">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-[3px] bg-[#e2dfd5]">
+                  <Image
+                    src={AUTH_PRINT_TOP.src}
+                    alt=""
+                    fill
+                    priority
+                    sizes="96px"
+                    className="object-cover"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
           {children}
         </div>
 

@@ -190,7 +190,7 @@ export function ProductExperienceShowcase() {
                   tabIndex={selected ? 0 : -1}
                   onClick={() => setActiveTab(tab.id)}
                   onKeyDown={(event) => handleTabKeyDown(event, idx)}
-                  className={`focus-visible:ring-olive/40 min-h-9 shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 sm:px-4 sm:text-[13px] ${
+                  className={`focus-visible:ring-olive/40 min-h-11 shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 sm:min-h-9 sm:px-4 sm:text-[13px] ${
                     selected
                       ? "bg-ink text-[#fffefa] shadow-xs"
                       : "text-soft-ink hover:text-ink"
@@ -304,7 +304,7 @@ export function ProductExperienceShowcase() {
                       <button
                         type="button"
                         onClick={() => setActiveTab("gallery")}
-                        className="bg-ink focus-visible:ring-olive/40 mt-3.5 inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[#fffefa] transition-colors outline-none hover:bg-[#363932] focus-visible:ring-2"
+                        className="bg-ink focus-visible:ring-olive/40 mt-3.5 inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-medium text-[#fffefa] transition-colors outline-none hover:bg-[#363932] focus-visible:ring-2 sm:h-8.5 sm:px-3.5"
                       >
                         Open Coastal Weekend
                       </button>
@@ -468,7 +468,7 @@ export function ProductExperienceShowcase() {
                       type="button"
                       aria-pressed={sortOrder === mode}
                       onClick={() => setSortOrder(mode)}
-                      className={`focus-visible:ring-olive/40 cursor-pointer rounded-full px-3 py-1 font-medium capitalize transition-colors outline-none focus-visible:ring-2 ${
+                      className={`focus-visible:ring-olive/40 min-h-10 cursor-pointer rounded-full px-3.5 py-1 font-medium capitalize transition-colors outline-none focus-visible:ring-2 sm:min-h-8 sm:px-3 ${
                         sortOrder === mode
                           ? "text-ink bg-[#fffefa] shadow-xs"
                           : "text-soft-ink hover:text-ink"
@@ -570,7 +570,7 @@ export function ProductExperienceShowcase() {
                     )
                   }
                   aria-label="Previous sample photo"
-                  className="absolute left-3 grid size-9 cursor-pointer place-items-center rounded-full border border-white/20 bg-black/55 text-white transition-colors hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
+                  className="absolute left-2 grid size-11 cursor-pointer place-items-center rounded-full border border-white/20 bg-black/55 text-white transition-colors hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none sm:left-3 sm:size-9"
                 >
                   <ChevronLeft aria-hidden="true" className="size-4" />
                 </button>
@@ -580,7 +580,7 @@ export function ProductExperienceShowcase() {
                     setLightboxIndex((i) => (i + 1) % orderedPhotos.length)
                   }
                   aria-label="Next sample photo"
-                  className="absolute right-3 grid size-9 cursor-pointer place-items-center rounded-full border border-white/20 bg-black/55 text-white transition-colors hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
+                  className="absolute right-2 grid size-11 cursor-pointer place-items-center rounded-full border border-white/20 bg-black/55 text-white transition-colors hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none sm:right-3 sm:size-9"
                 >
                   <ChevronRight aria-hidden="true" className="size-4" />
                 </button>

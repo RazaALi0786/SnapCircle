@@ -108,7 +108,7 @@ export function ConfirmActionButton({
 
       {open && (
         <div
-          className="sc-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-[#1c1d19]/55 p-4 backdrop-blur-[2px]"
+          className="sc-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#1c1d19]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget) closeDialog();
           }}
@@ -119,7 +119,7 @@ export function ConfirmActionButton({
             aria-modal="true"
             aria-labelledby={titleId}
             aria-describedby={descriptionId}
-            className="sc-lightbox-in border-line w-full max-w-md rounded-md border bg-[#fffefa] p-5 shadow-[0_20px_50px_-16px_rgba(28,29,25,0.32)] sm:p-6"
+            className="sc-lightbox-in border-line w-full max-w-md rounded-t-2xl border bg-[#fffefa] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_20px_50px_-16px_rgba(28,29,25,0.32)] sm:rounded-md sm:p-6 sm:pb-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
@@ -145,24 +145,28 @@ export function ConfirmActionButton({
                 type="button"
                 onClick={closeDialog}
                 aria-label="Close confirmation dialog"
-                className="text-soft-ink hover:text-ink focus-visible:ring-olive/40 grid size-8 shrink-0 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                className="text-soft-ink hover:text-ink focus-visible:ring-olive/40 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none sm:size-8"
               >
                 <X aria-hidden="true" className="size-4" />
               </button>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5">
+            <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
               <Button
                 ref={cancelRef}
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-9 rounded-full px-4"
+                className="h-11 w-full rounded-full px-4 sm:h-9 sm:w-auto"
                 onClick={closeDialog}
               >
                 {cancelLabel}
               </Button>
-              <form action={action} onSubmit={() => setOpen(false)}>
+              <form
+                action={action}
+                onSubmit={() => setOpen(false)}
+                className="w-full sm:w-auto"
+              >
                 {Object.entries(hiddenFields).map(([name, value]) => (
                   <input key={name} type="hidden" name={name} value={value} />
                 ))}
@@ -170,7 +174,7 @@ export function ConfirmActionButton({
                   type="submit"
                   variant="destructive"
                   size="sm"
-                  className="h-9 rounded-full px-4"
+                  className="h-11 w-full rounded-full px-4 sm:h-9 sm:w-auto"
                 >
                   {confirmLabel}
                 </Button>

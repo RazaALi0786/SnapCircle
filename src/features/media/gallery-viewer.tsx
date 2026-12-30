@@ -131,9 +131,7 @@ function sortCustom(items: GalleryViewerItem[]) {
       return a.display_order! - b.display_order!;
     }
     if (aHas !== bHas) return aHas ? -1 : 1;
-    return (
-      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    );
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
   });
 }
 
@@ -424,7 +422,9 @@ export function GalleryViewer({
       ? Math.min(visibleItems.length, activeIndex + FILMSTRIP_RADIUS + 1)
       : 0;
   const filmstripItems =
-    activeIndex !== null ? visibleItems.slice(filmstripStart, filmstripEnd) : [];
+    activeIndex !== null
+      ? visibleItems.slice(filmstripStart, filmstripEnd)
+      : [];
   const hiddenBeforeCount = filmstripStart;
   const hiddenAfterCount = Math.max(0, visibleItems.length - filmstripEnd);
 
@@ -437,7 +437,12 @@ export function GalleryViewer({
     : `${visibleItems.length} ${visibleItems.length === 1 ? "memory" : "memories"}`;
 
   async function handleChangeSortMode(targetMode: SortMode) {
-    if (isArranging || isSwitchingSort || isLoadingMore || targetMode === sortMode) {
+    if (
+      isArranging ||
+      isSwitchingSort ||
+      isLoadingMore ||
+      targetMode === sortMode
+    ) {
       return;
     }
     setLoadMoreError(null);
@@ -474,7 +479,13 @@ export function GalleryViewer({
   }
 
   async function handleLoadMore() {
-    if (!hasMore || !nextCursor || isLoadingMore || isSwitchingSort || isArranging) {
+    if (
+      !hasMore ||
+      !nextCursor ||
+      isLoadingMore ||
+      isSwitchingSort ||
+      isArranging
+    ) {
       return;
     }
     setIsLoadingMore(true);
@@ -953,7 +964,7 @@ export function GalleryViewer({
                 onClick={() => void handleChangeSortMode("recent")}
                 className={`cursor-pointer rounded-full px-3 py-1 font-medium transition-colors disabled:opacity-55 ${
                   sortMode === "recent"
-                    ? "bg-[#fffefa] text-ink shadow-xs"
+                    ? "text-ink bg-[#fffefa] shadow-xs"
                     : "text-soft-ink hover:text-ink"
                 }`}
               >
@@ -966,7 +977,7 @@ export function GalleryViewer({
                 onClick={() => void handleChangeSortMode("custom")}
                 className={`cursor-pointer rounded-full px-3 py-1 font-medium transition-colors disabled:opacity-55 ${
                   sortMode === "custom"
-                    ? "bg-[#fffefa] text-ink shadow-xs"
+                    ? "text-ink bg-[#fffefa] shadow-xs"
                     : "text-soft-ink hover:text-ink"
                 }`}
               >
@@ -979,22 +990,22 @@ export function GalleryViewer({
             orderingAvailable &&
             visibleItems.length > 1 &&
             !isArranging && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={hasMore || isLoadingMore || isSwitchingSort}
-                title={
-                  hasMore
-                    ? "Load all memories before reordering"
-                    : undefined
-                }
-                onClick={enterArrangeMode}
-                className="border-line/90 bg-[#fffefa]/80 hover:bg-[#fffefa] h-8 rounded-full px-3.5 text-xs"
-              >
-                <GripVertical aria-hidden="true" className="size-3.5" />
-                {hasMore ? "Load all to reorder" : "Reorder"}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={hasMore || isLoadingMore || isSwitchingSort}
+                  title={
+                    hasMore ? "Load all memories before reordering" : undefined
+                  }
+                  onClick={enterArrangeMode}
+                  className="border-line/90 h-10 rounded-full bg-[#fffefa]/80 px-3.5 text-xs hover:bg-[#fffefa] sm:h-8"
+                >
+                  <GripVertical aria-hidden="true" className="size-3.5" />
+                  {hasMore ? "Load all to reorder" : "Reorder"}
+                </Button>
+              </div>
             )}
 
           {isArranging && (
@@ -1034,7 +1045,7 @@ export function GalleryViewer({
       </p>
 
       {isArranging && (
-        <div className="border-olive/25 bg-[#eff0e7]/80 text-ink mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-xs">
+        <div className="border-olive/25 text-ink mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-[#eff0e7]/80 px-3.5 py-2.5 text-xs">
           <span className="inline-flex items-start gap-2 sm:items-center">
             <GripVertical
               aria-hidden="true"
@@ -1052,8 +1063,18 @@ export function GalleryViewer({
         </div>
       )}
 
+      {canReorder &&
+        orderingAvailable &&
+        visibleItems.length > 1 &&
+        hasMore &&
+        !isArranging && (
+          <p className="text-soft-ink mb-3 text-xs">
+            Load all memories below to enable custom reordering.
+          </p>
+        )}
+
       {!orderingAvailable && canReorder && (
-        <p className="border-line bg-[#f1f0e8]/70 text-soft-ink mb-4 rounded-lg border px-3.5 py-2 text-xs">
+        <p className="border-line text-soft-ink mb-4 rounded-lg border bg-[#f1f0e8]/70 px-3.5 py-2 text-xs">
           Custom ordering will be available once the latest gallery ordering
           migration is applied.
         </p>
@@ -1259,7 +1280,9 @@ export function GalleryViewer({
                           className="text-soft-ink flex min-h-32 w-full flex-col items-center justify-center gap-2 rounded-[4px] bg-[#eae8df] px-3 py-6 text-center text-xs"
                           style={
                             hasDimensions
-                              ? { aspectRatio: `${item.width} / ${item.height}` }
+                              ? {
+                                  aspectRatio: `${item.width} / ${item.height}`,
+                                }
                               : undefined
                           }
                         >
@@ -1274,7 +1297,7 @@ export function GalleryViewer({
                                 openConfirmDelete(item, event.currentTarget)
                               }
                               aria-label={`Delete unavailable media ${item.original_filename}`}
-                              className="border-destructive/25 bg-[#fffefa]/90 text-destructive hover:bg-destructive/10 h-7 rounded-full px-3 text-[11px]"
+                              className="border-destructive/25 text-destructive hover:bg-destructive/10 h-7 rounded-full bg-[#fffefa]/90 px-3 text-[11px]"
                             >
                               <Trash2 aria-hidden="true" className="size-3" />
                               Delete
@@ -1390,7 +1413,7 @@ export function GalleryViewer({
               size="lg"
               disabled={isLoadingMore || isSwitchingSort}
               onClick={() => void handleLoadMore()}
-              className="border-line/90 bg-[#fffefa]/85 hover:bg-[#fffefa] h-10 rounded-full px-6 text-xs font-medium"
+              className="border-line/90 h-10 rounded-full bg-[#fffefa]/85 px-6 text-xs font-medium hover:bg-[#fffefa]"
             >
               {isLoadingMore && (
                 <LoaderCircle
@@ -1415,7 +1438,7 @@ export function GalleryViewer({
             if (event.target === event.currentTarget) closeLightbox();
           }}
         >
-          <div className="flex items-center justify-between gap-4 border-b border-white/[0.08] px-4 py-3 sm:px-6">
+          <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-3.5 py-2.5 sm:gap-4 sm:px-6 sm:py-3">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-white">
                 {activeItem.original_filename}
@@ -1429,14 +1452,14 @@ export function GalleryViewer({
                   : ""}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 disabled={isDownloading || isDeleting}
                 onClick={handleDownloadOriginal}
                 aria-label={`Download original ${activeItem.original_filename}`}
                 aria-busy={isDownloading}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.08] px-3.5 text-xs font-medium text-white transition hover:bg-white/[0.16] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                className="inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/[0.08] px-3 text-xs font-medium text-white transition hover:bg-white/[0.16] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 sm:h-9 sm:min-w-0 sm:px-3.5"
               >
                 {isDownloading ? (
                   <LoaderCircle
@@ -1459,7 +1482,7 @@ export function GalleryViewer({
                     openConfirmDelete(activeItem, event.currentTarget)
                   }
                   aria-label={`Delete ${activeItem.original_filename}`}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-red-300/35 bg-red-500/20 px-3.5 text-xs font-medium text-red-100 transition hover:bg-red-500/35 focus-visible:ring-2 focus-visible:ring-red-200/70 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                  className="inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-red-300/35 bg-red-500/20 px-3 text-xs font-medium text-red-100 transition hover:bg-red-500/35 focus-visible:ring-2 focus-visible:ring-red-200/70 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 sm:h-9 sm:min-w-0 sm:px-3.5"
                 >
                   <Trash2 aria-hidden="true" className="size-3.5" />
                   <span className="hidden sm:inline">Delete</span>
@@ -1471,7 +1494,7 @@ export function GalleryViewer({
                 disabled={isDeleting}
                 onClick={closeLightbox}
                 aria-label="Close viewer"
-                className="grid size-9 cursor-pointer place-items-center rounded-full border border-white/20 bg-white/[0.08] text-white transition hover:bg-white/[0.16] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                className="grid size-11 cursor-pointer place-items-center rounded-full border border-white/20 bg-white/[0.08] text-white transition hover:bg-white/[0.16] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 sm:size-9"
               >
                 <X aria-hidden="true" className="size-4" />
               </button>
@@ -1520,7 +1543,7 @@ export function GalleryViewer({
                 disabled={!hasPrev}
                 onClick={() => stepTo(activeIndex - 1)}
                 aria-label="Previous item"
-                className="absolute top-1/2 left-2 z-10 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-white/15 bg-white/[0.08] text-white backdrop-blur-md transition hover:bg-white/[0.18] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-20 sm:left-5 sm:size-11"
+                className="absolute top-1/2 left-2 z-10 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md transition hover:bg-white/[0.18] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-20 sm:left-5 sm:bg-white/[0.08]"
               >
                 <ChevronLeft aria-hidden="true" className="size-5" />
               </button>
@@ -1561,7 +1584,7 @@ export function GalleryViewer({
                 disabled={!hasNext}
                 onClick={() => stepTo(activeIndex + 1)}
                 aria-label="Next item"
-                className="absolute top-1/2 right-2 z-10 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-white/15 bg-white/[0.08] text-white backdrop-blur-md transition hover:bg-white/[0.18] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-20 sm:right-5 sm:size-11"
+                className="absolute top-1/2 right-2 z-10 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md transition hover:bg-white/[0.18] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-20 sm:right-5 sm:bg-white/[0.08]"
               >
                 <ChevronRight aria-hidden="true" className="size-5" />
               </button>
@@ -1570,7 +1593,7 @@ export function GalleryViewer({
 
           {visibleItems.length > 1 && (
             <div
-              className="flex justify-center border-t border-white/[0.08] px-3 py-2.5 sm:px-6"
+              className="flex justify-center border-t border-white/[0.08] px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-2.5"
               aria-label="Gallery filmstrip"
             >
               <div className="flex max-w-full items-center gap-1.5 overflow-x-auto py-0.5">
@@ -1639,13 +1662,12 @@ export function GalleryViewer({
               </div>
             </div>
           )}
-
         </div>
       )}
 
       {confirmDeleteItem && (
         <div
-          className="sc-backdrop-in fixed inset-0 z-[60] flex items-center justify-center bg-[#141512]/70 p-4 backdrop-blur-[2px]"
+          className="sc-backdrop-in fixed inset-0 z-[60] flex items-end justify-center bg-[#141512]/70 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget) closeConfirmDelete();
           }}
@@ -1656,7 +1678,7 @@ export function GalleryViewer({
             aria-modal="true"
             aria-labelledby={confirmTitleId}
             aria-describedby={confirmDescriptionId}
-            className="sc-lightbox-in border-line text-ink w-full max-w-md rounded-lg border bg-[#fffefa] p-5 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.45)] sm:p-6"
+            className="sc-lightbox-in border-line text-ink w-full max-w-md rounded-t-2xl border bg-[#fffefa] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_24px_60px_-16px_rgba(0,0,0,0.45)] sm:rounded-lg sm:p-6 sm:pb-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
@@ -1700,14 +1722,14 @@ export function GalleryViewer({
               </p>
             )}
 
-            <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5">
+            <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
               <Button
                 ref={cancelDeleteRef}
                 type="button"
                 variant="outline"
                 size="sm"
                 disabled={isDeleting}
-                className="h-9 rounded-full px-4"
+                className="h-11 w-full rounded-full px-4 sm:h-9 sm:w-auto"
                 onClick={closeConfirmDelete}
               >
                 Cancel
@@ -1717,7 +1739,7 @@ export function GalleryViewer({
                 variant="destructive"
                 size="sm"
                 disabled={isDeleting}
-                className="h-9 rounded-full px-4"
+                className="h-11 w-full rounded-full px-4 sm:h-9 sm:w-auto"
                 onClick={handleConfirmDelete}
               >
                 {isDeleting && (

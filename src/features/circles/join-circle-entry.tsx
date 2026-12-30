@@ -95,62 +95,78 @@ export function JoinCircleEntry() {
       </button>
 
       {open && (
-        <div
-          id={panelId}
-          role="dialog"
-          aria-label="Join a circle"
-          className="sc-lightbox-in border-line fixed inset-x-4 top-20 z-40 rounded-md border bg-[#fffefa] p-4 shadow-[0_14px_36px_rgba(37,39,34,0.16)] sm:absolute sm:inset-x-auto sm:top-[calc(100%+8px)] sm:right-0 sm:w-[360px]"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-ink text-sm font-medium">Have an invitation?</p>
-              <p className="text-soft-ink mt-1 text-xs leading-5">
-                Paste the private link you received to preview and join.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                triggerRef.current?.focus();
-              }}
-              aria-label="Close join dialog"
-              className="text-soft-ink hover:text-ink grid size-7 shrink-0 place-items-center rounded-full transition-colors"
-            >
-              <X aria-hidden="true" className="size-3.5" />
-            </button>
-          </div>
-          <form className="mt-3 space-y-3" onSubmit={handleSubmit}>
-            <label htmlFor="circle-invitation-link" className="sr-only">
-              Invitation link
-            </label>
-            <input
-              ref={inputRef}
-              id="circle-invitation-link"
-              type="url"
-              inputMode="url"
-              autoComplete="url"
-              value={link}
-              onChange={(event) => setLink(event.target.value)}
-              placeholder="https://…/join/…"
-              aria-invalid={Boolean(error)}
-              aria-describedby={error ? "circle-invitation-error" : undefined}
-              className="border-line focus:border-olive focus:ring-olive/15 aria-invalid:border-destructive h-10 w-full rounded-md border bg-white px-3 text-xs outline-none focus:ring-2"
-            />
-            {error && (
-              <p
-                id="circle-invitation-error"
-                className="text-destructive text-xs"
-                role="alert"
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => {
+              setOpen(false);
+              triggerRef.current?.focus();
+            }}
+            className="sc-backdrop-in fixed inset-0 z-40 bg-[#141512]/40 backdrop-blur-[1px] sm:hidden"
+          />
+          <div
+            id={panelId}
+            role="dialog"
+            aria-label="Join a circle"
+            className="sc-lightbox-in border-line fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border bg-[#fffefa] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-12px_36px_rgba(37,39,34,0.16)] sm:absolute sm:inset-x-auto sm:top-[calc(100%+8px)] sm:right-0 sm:bottom-auto sm:z-40 sm:w-[360px] sm:rounded-md sm:p-4 sm:pb-4 sm:shadow-[0_14px_36px_rgba(37,39,34,0.16)]"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-ink text-sm font-medium">
+                  Have an invitation?
+                </p>
+                <p className="text-soft-ink mt-1 text-xs leading-5">
+                  Paste the private link you received to preview and join.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  triggerRef.current?.focus();
+                }}
+                aria-label="Close join dialog"
+                className="text-soft-ink hover:text-ink grid size-9 shrink-0 cursor-pointer place-items-center rounded-full transition-colors sm:size-7"
               >
-                {error}
-              </p>
-            )}
-            <Button type="submit" size="sm" className="rounded-full px-4">
-              Preview invitation <ArrowUpRight aria-hidden="true" />
-            </Button>
-          </form>
-        </div>
+                <X aria-hidden="true" className="size-4 sm:size-3.5" />
+              </button>
+            </div>
+            <form className="mt-3.5 space-y-3" onSubmit={handleSubmit}>
+              <label htmlFor="circle-invitation-link" className="sr-only">
+                Invitation link
+              </label>
+              <input
+                ref={inputRef}
+                id="circle-invitation-link"
+                type="url"
+                inputMode="url"
+                autoComplete="url"
+                value={link}
+                onChange={(event) => setLink(event.target.value)}
+                placeholder="https://…/join/…"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "circle-invitation-error" : undefined}
+                className="border-line focus:border-olive focus:ring-olive/15 aria-invalid:border-destructive h-11 w-full rounded-md border bg-white px-3 text-[16px] outline-none focus:ring-2 sm:h-10 sm:text-xs"
+              />
+              {error && (
+                <p
+                  id="circle-invitation-error"
+                  className="text-destructive text-xs"
+                  role="alert"
+                >
+                  {error}
+                </p>
+              )}
+              <Button
+                type="submit"
+                size="sm"
+                className="h-11 w-full rounded-full px-4 sm:h-9 sm:w-auto"
+              >
+                Preview invitation <ArrowUpRight aria-hidden="true" />
+              </Button>
+            </form>
+          </div>
+        </>
       )}
     </div>
   );

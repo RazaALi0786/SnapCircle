@@ -103,12 +103,13 @@ export function InvitationManager({
               aria-label="Invitation link"
               readOnly
               value={state.invitationUrl}
-              className="border-line bg-canvas min-w-0 flex-1 rounded-md border px-3 text-xs"
+              className="border-line bg-canvas h-11 min-w-0 flex-1 rounded-md border px-3 text-xs sm:h-9"
             />
             <Button
               type="button"
               variant="outline"
               size="icon"
+              className="size-11 shrink-0 sm:size-9"
               aria-label={
                 copied ? "Invitation link copied" : "Copy invitation link"
               }
@@ -122,6 +123,9 @@ export function InvitationManager({
               )}
             </Button>
           </div>
+          <p className="sr-only" role="status" aria-live="polite">
+            {copied ? "Invitation link copied to clipboard." : ""}
+          </p>
         </div>
       )}
 
@@ -159,6 +163,7 @@ export function InvitationManager({
                       triggerLabel="Revoke"
                       triggerVariant="ghost"
                       triggerSize="sm"
+                      triggerClassName="min-h-10 sm:min-h-8"
                       icon={<RotateCw aria-hidden="true" />}
                       title="Revoke invitation link?"
                       description="Anyone using this link will no longer be able to join this circle. Existing members are not affected."

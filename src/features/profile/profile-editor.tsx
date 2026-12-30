@@ -45,11 +45,7 @@ type UploadAvatarResponse = {
 };
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
-const ALLOWED_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
+const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ALLOWED_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
 
 function validateClientAvatarSelection(file: File): string | null {
@@ -425,7 +421,7 @@ export function ProfileEditor({
   return (
     <div className="space-y-8">
       {/* Live preview header */}
-      <div className="border-line/80 flex flex-wrap items-center gap-5 border-b pb-6">
+      <div className="border-line/80 flex flex-wrap items-center gap-4 border-b pb-6 sm:gap-5">
         <UserAvatar
           displayName={previewDisplayName}
           avatarType={previewAvatarType}
@@ -436,20 +432,9 @@ export function ProfileEditor({
           className="ring-1 ring-black/[0.06]"
         />
         <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <UserAvatar
-              displayName={previewDisplayName}
-              avatarType={previewAvatarType}
-              avatarPresetId={previewPresetId}
-              customImageUrl={previewCustomImageUrl}
-              isLocalPreview={hasPendingUpload}
-              size="sm"
-              decorative
-            />
-            <p className="text-ink truncate text-base font-semibold">
-              {previewDisplayName}
-            </p>
-          </div>
+          <p className="text-ink truncate text-base font-semibold">
+            {previewDisplayName}
+          </p>
           {email && <p className="text-soft-ink truncate text-xs">{email}</p>}
           <p className="text-soft-ink pt-0.5 text-xs">
             {isUploadingAvatar
@@ -460,6 +445,39 @@ export function ProfileEditor({
                   ? "Previewing unsaved changes."
                   : "Preview of how your identity appears across SnapCircle."}
           </p>
+          {hasSavedAvatar && avatarMigrationReady && (
+            <div className="pt-2">
+              <ConfirmActionButton
+                action={handleConfirmClearAvatar}
+                hiddenFields={{}}
+                triggerLabel={isClearing ? "Removing…" : "Remove avatar"}
+                triggerVariant="outline"
+                triggerSize="sm"
+                triggerClassName="h-10 rounded-full px-3.5 text-xs sm:h-8 sm:px-3"
+                title={
+                  isCustomSaved
+                    ? "Remove your profile photo?"
+                    : "Remove your preset avatar?"
+                }
+                description={
+                  isCustomSaved
+                    ? "Your profile will return to showing your initial until you upload another photo or pick a preset."
+                    : "Your profile will return to showing your initial until you pick another avatar."
+                }
+                confirmLabel="Remove avatar"
+                icon={
+                  isClearing ? (
+                    <LoaderCircle
+                      aria-hidden="true"
+                      className="size-3.5 animate-spin"
+                    />
+                  ) : (
+                    <Trash2 aria-hidden="true" className="size-3.5" />
+                  )
+                }
+              />
+            </div>
+          )}
         </div>
       </div>
 
@@ -496,7 +514,7 @@ export function ProfileEditor({
           aria-describedby={
             usernameError ? "profile-username-error" : "profile-username-hint"
           }
-          className="border-line focus:border-olive focus:ring-olive/15 aria-invalid:border-destructive h-11 w-full rounded-md border bg-white/80 px-3.5 text-sm outline-none focus:ring-2 disabled:opacity-60"
+          className="border-line focus:border-olive focus:ring-olive/15 aria-invalid:border-destructive h-11 w-full rounded-md border bg-white/80 px-3.5 text-[16px] outline-none focus:ring-2 disabled:opacity-60 sm:text-sm"
         />
         {usernameError ? (
           <p
@@ -507,7 +525,10 @@ export function ProfileEditor({
             {usernameError}
           </p>
         ) : (
-          <p id="profile-username-hint" className="text-soft-ink mt-1.5 text-xs">
+          <p
+            id="profile-username-hint"
+            className="text-soft-ink mt-1.5 text-xs"
+          >
             2–24 characters. Letters, numbers, and underscores only.
           </p>
         )}
@@ -538,7 +559,7 @@ export function ProfileEditor({
               size="sm"
               disabled={isBusy || !avatarMigrationReady}
               onClick={() => fileInputRef.current?.click()}
-              className="h-9 rounded-full px-4 text-xs"
+              className="h-11 rounded-full px-4 text-xs sm:h-9"
             >
               <Upload aria-hidden="true" className="size-3.5" />
               {hasPendingUpload || isCustomSaved
@@ -553,7 +574,7 @@ export function ProfileEditor({
                 disabled={isBusy}
                 onClick={handleDiscardPendingFile}
                 aria-label="Discard selected photo"
-                className="text-soft-ink hover:text-ink h-9 rounded-full px-3 text-xs"
+                className="text-soft-ink hover:text-ink h-11 rounded-full px-3 text-xs sm:h-9"
               >
                 <X aria-hidden="true" className="size-3.5" />
                 Clear
@@ -563,7 +584,7 @@ export function ProfileEditor({
         </div>
 
         {hasPendingUpload && pendingFile && (
-          <p className="border-line/80 bg-[#f3e6de]/55 text-ink rounded-lg border px-3.5 py-2 text-xs">
+          <p className="border-line/80 text-ink rounded-lg border bg-[#f3e6de]/55 px-3.5 py-2 text-xs">
             Selected: <span className="font-medium">{pendingFile.name}</span>{" "}
             <span className="text-soft-ink">
               ({Math.max(1, Math.round(pendingFile.size / 1024))} KB · not yet
@@ -587,43 +608,12 @@ export function ProfileEditor({
               Choose an illustration to represent your profile.
             </p>
           </div>
-          {hasSavedAvatar && avatarMigrationReady && (
-            <ConfirmActionButton
-              action={handleConfirmClearAvatar}
-              hiddenFields={{}}
-              triggerLabel={isClearing ? "Removing…" : "Remove avatar"}
-              triggerVariant="outline"
-              triggerSize="sm"
-              triggerClassName="h-8 rounded-full px-3 text-xs"
-              title={
-                isCustomSaved
-                  ? "Remove your profile photo?"
-                  : "Remove your preset avatar?"
-              }
-              description={
-                isCustomSaved
-                  ? "Your profile will return to showing your initial until you upload another photo or pick a preset."
-                  : "Your profile will return to showing your initial until you pick another avatar."
-              }
-              confirmLabel="Remove avatar"
-              icon={
-                isClearing ? (
-                  <LoaderCircle
-                    aria-hidden="true"
-                    className="size-3.5 animate-spin"
-                  />
-                ) : (
-                  <Trash2 aria-hidden="true" className="size-3.5" />
-                )
-              }
-            />
-          )}
         </div>
 
         {!avatarMigrationReady && (
           <p
             role="status"
-            className="border-line bg-[#f3efe8]/80 text-soft-ink rounded-lg border px-3.5 py-2.5 text-xs leading-5"
+            className="border-line text-soft-ink rounded-lg border bg-[#f3efe8]/80 px-3.5 py-2.5 text-xs leading-5"
           >
             Custom photos and preset avatars aren’t enabled in the database yet.
             You can still update your username.
@@ -669,7 +659,7 @@ export function ProfileEditor({
                   size="xl"
                   decorative
                 />
-                <span className="text-ink text-[12px] font-medium leading-tight">
+                <span className="text-ink text-[12px] leading-tight font-medium">
                   {preset.label}
                 </span>
               </button>
@@ -697,7 +687,7 @@ export function ProfileEditor({
       {successMessage && (
         <p
           role="status"
-          className="border-olive/25 bg-[#eff0e7]/80 text-ink rounded-lg border px-3.5 py-2.5 text-xs leading-5"
+          className="border-olive/25 text-ink rounded-lg border bg-[#eff0e7]/80 px-3.5 py-2.5 text-xs leading-5"
         >
           {successMessage}
         </p>
@@ -706,26 +696,23 @@ export function ProfileEditor({
       {cleanupWarningMessage && (
         <p
           role="status"
-          className="border-line bg-[#f3efe8]/85 text-soft-ink rounded-lg border px-3.5 py-2.5 text-xs leading-5"
+          className="border-line text-soft-ink rounded-lg border bg-[#f3efe8]/85 px-3.5 py-2.5 text-xs leading-5"
         >
           {cleanupWarningMessage}
         </p>
       )}
 
       {/* Save / Cancel actions */}
-      <div className="border-line/80 flex flex-wrap items-center gap-3 border-t pt-5">
+      <div className="border-line/80 flex flex-col gap-2.5 border-t pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
         <Button
           type="button"
           size="lg"
           disabled={isBusy || !isDirty}
           onClick={saveProfile}
-          className="bg-ink hover:bg-[#3a3e36] h-10 rounded-full px-5 text-white"
+          className="bg-ink h-11 w-full rounded-full px-5 text-white hover:bg-[#3a3e36] sm:h-10 sm:w-auto"
         >
           {(isSavingProfile || isUploadingAvatar) && (
-            <LoaderCircle
-              aria-hidden="true"
-              className="size-4 animate-spin"
-            />
+            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
           )}
           {isUploadingAvatar
             ? "Uploading…"
@@ -739,7 +726,7 @@ export function ProfileEditor({
           size="lg"
           disabled={isBusy || !isDirty}
           onClick={handleCancel}
-          className="h-10 rounded-full px-5"
+          className="h-11 w-full rounded-full px-5 sm:h-10 sm:w-auto"
         >
           Cancel
         </Button>

@@ -52,20 +52,18 @@ export function UploadDrawer({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setDrawerOpen(!open)}
-        className="text-ink focus-visible:ring-olive/35 flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset sm:px-5"
+        className="text-ink focus-visible:ring-olive/35 flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset sm:px-5"
       >
         <span className="flex min-w-0 items-center gap-3">
           <span
             className={`grid size-7 shrink-0 place-items-center rounded-full transition-colors ${
-              open ? "bg-olive text-white" : "bg-[#e3e4d8] text-olive"
+              open ? "bg-olive text-white" : "text-olive bg-[#e3e4d8]"
             }`}
           >
             <Upload aria-hidden="true" className="size-3.5" />
           </span>
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-            <span className="text-sm font-medium">
-              Add photos &amp; videos
-            </span>
+            <span className="text-sm font-medium">Add photos &amp; videos</span>
             <span className="text-soft-ink hidden text-xs font-normal sm:inline">
               Original quality preserved · up to 20 files per batch
             </span>

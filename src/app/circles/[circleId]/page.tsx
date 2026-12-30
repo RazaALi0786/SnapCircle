@@ -80,7 +80,8 @@ function toCircleAvatarSnapshot(row: CircleDetailRow): CircleAvatarSnapshot {
       : null;
 
   return {
-    avatarType: avatarType === "preset" && !avatarPresetId ? "none" : avatarType,
+    avatarType:
+      avatarType === "preset" && !avatarPresetId ? "none" : avatarType,
     avatarPresetId,
     updatedAt: row.updated_at ?? null,
   };
@@ -246,7 +247,8 @@ export default async function CircleDetailPage({
     countOutcome.data?.[0]?.member_count ?? members.length,
   );
   const totalCompletedCount =
-    !completedCountOutcome.error && typeof completedCountOutcome.count === "number"
+    !completedCountOutcome.error &&
+    typeof completedCountOutcome.count === "number"
       ? completedCountOutcome.count
       : undefined;
 
@@ -284,8 +286,8 @@ export default async function CircleDetailPage({
           All circles
         </Link>
 
-        <header className="sc-fade-up border-line/80 mt-3.5 flex flex-wrap items-end justify-between gap-5 border-b pb-5">
-          <div className="flex min-w-0 max-w-3xl items-start gap-4 sm:items-center sm:gap-5">
+        <header className="sc-fade-up border-line/80 mt-3 flex flex-col gap-4 border-b pb-5 sm:mt-3.5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-5">
+          <div className="flex max-w-3xl min-w-0 items-start gap-3.5 sm:items-center sm:gap-5">
             <CircleAvatar
               name={circle.name}
               avatarType={circleAvatar.avatarType}
@@ -294,24 +296,24 @@ export default async function CircleDetailPage({
               tone={isOwner ? "owned" : "joined"}
               size="xl"
               decorative
-              className="mt-1 sm:mt-0 sm:size-20"
+              className="mt-0.5 sm:mt-0 sm:size-20"
             />
             <div className="min-w-0">
               <p className="text-olive text-[11px] font-semibold tracking-[0.07em] uppercase">
                 Private circle
               </p>
-              <h1 className="font-display text-ink mt-1.5 text-[44px] leading-[0.95] tracking-[-0.015em] break-words sm:text-[58px] lg:text-[64px]">
+              <h1 className="font-display text-ink mt-1 text-[36px] leading-[0.98] tracking-[-0.015em] break-words min-[390px]:text-[42px] sm:mt-1.5 sm:text-[58px] sm:leading-[0.95] lg:text-[64px]">
                 {circle.name}
               </h1>
               {circle.description && (
-                <p className="text-soft-ink mt-2.5 max-w-xl text-sm leading-6">
+                <p className="text-soft-ink mt-2 max-w-xl text-sm leading-6 sm:mt-2.5">
                   {circle.description}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
             <dl className="text-soft-ink flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs">
               <div className="inline-flex items-center gap-1.5">
                 <Users aria-hidden="true" className="size-3.5" />
@@ -342,7 +344,7 @@ export default async function CircleDetailPage({
             {isOwner && (
               <a
                 href="#circle-invitations"
-                className="bg-ink inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-medium text-white transition hover:bg-[#3a3e36] active:scale-[0.98]"
+                className="bg-ink inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-medium text-white transition hover:bg-[#3a3e36] active:scale-[0.98] sm:h-9 sm:w-auto"
               >
                 <Users aria-hidden="true" className="size-3.5" /> Invite members
               </a>
@@ -403,165 +405,177 @@ export default async function CircleDetailPage({
           </div>
           <div
             className={`grid items-start gap-5 ${
-              isOwner ? "lg:grid-cols-3" : "max-w-2xl"
+              isOwner ? "lg:grid-cols-2" : "max-w-2xl"
             }`}
           >
             <section
               aria-labelledby="members-heading"
               className="border-line/80 rounded-lg border bg-[#fffefa]/80 p-5"
             >
-            <div className="mb-3 flex items-baseline justify-between">
-              <h2
-                id="members-heading"
-                className="text-ink text-base font-semibold"
-              >
-                People in this circle
-              </h2>
-              <span className="text-soft-ink text-xs">{memberCount}</span>
-            </div>
-            <ul className="divide-line/80 divide-y">
-              {members.map((member) => {
-                const profile = profilesById.get(member.user_id);
-                const name = profile?.username ?? "Member";
-                return (
-                  <li
-                    key={member.user_id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      {profile?.avatar_url ? (
-                        <span
-                          role="img"
-                          aria-label={`${name}'s avatar`}
-                          className="size-9 shrink-0 rounded-full bg-cover bg-center"
-                          style={{
-                            backgroundImage: `url('${profile.avatar_url}')`,
-                          }}
-                        />
-                      ) : (
-                        <span className="text-olive grid size-9 shrink-0 place-items-center rounded-full bg-[#e8e9df] text-xs font-semibold">
-                          {name.slice(0, 1).toUpperCase()}
-                        </span>
-                      )}
-                      <div className="min-w-0">
-                        <p className="text-ink truncate text-sm font-medium">
-                          {name}
-                          {member.user_id === user.id && (
-                            <span className="text-soft-ink ml-1.5 font-normal">
-                              You
-                            </span>
-                          )}
-                        </p>
-                        <p className="text-soft-ink text-xs">
-                          Joined {formatDate(member.joined_at)}
-                        </p>
+              <div className="mb-3 flex items-baseline justify-between">
+                <h2
+                  id="members-heading"
+                  className="text-ink text-base font-semibold"
+                >
+                  People in this circle
+                </h2>
+                <span className="text-soft-ink text-xs">{memberCount}</span>
+              </div>
+              <ul className="divide-line/80 divide-y">
+                {members.map((member) => {
+                  const profile = profilesById.get(member.user_id);
+                  const name = profile?.username ?? "Member";
+                  return (
+                    <li
+                      key={member.user_id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        {profile?.avatar_url ? (
+                          <span
+                            role="img"
+                            aria-label={`${name}'s avatar`}
+                            className="size-9 shrink-0 rounded-full bg-cover bg-center"
+                            style={{
+                              backgroundImage: `url('${profile.avatar_url}')`,
+                            }}
+                          />
+                        ) : (
+                          <span className="text-olive grid size-9 shrink-0 place-items-center rounded-full bg-[#e8e9df] text-xs font-semibold">
+                            {name.slice(0, 1).toUpperCase()}
+                          </span>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-ink truncate text-sm font-medium">
+                            {name}
+                            {member.user_id === user.id && (
+                              <span className="text-soft-ink ml-1.5 font-normal">
+                                You
+                              </span>
+                            )}
+                          </p>
+                          <p className="text-soft-ink text-xs">
+                            Joined {formatDate(member.joined_at)}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="bg-muted text-ink rounded-full px-2.5 py-0.5 text-[11px] capitalize">
-                        {member.role}
-                      </span>
-                      {isOwner && member.user_id !== circle.owner_id && (
-                        <ConfirmActionButton
-                          action={removeCircleMemberAction}
-                          hiddenFields={{
-                            circleId,
-                            userId: member.user_id,
-                          }}
-                          triggerLabel="Remove"
-                          triggerVariant="ghost"
-                          triggerSize="sm"
-                          title={`Remove ${name}?`}
-                          description={`${name} will immediately lose access to this circle and its private media. They can rejoin only with a new invitation link.`}
-                          confirmLabel="Remove member"
-                        />
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+                      <div className="flex items-center gap-2">
+                        <span className="bg-muted text-ink rounded-full px-2.5 py-0.5 text-[11px] capitalize">
+                          {member.role}
+                        </span>
+                        {isOwner && member.user_id !== circle.owner_id && (
+                          <ConfirmActionButton
+                            action={removeCircleMemberAction}
+                            hiddenFields={{
+                              circleId,
+                              userId: member.user_id,
+                            }}
+                            triggerLabel="Remove"
+                            triggerVariant="ghost"
+                            triggerSize="sm"
+                            triggerClassName="min-h-10 sm:min-h-8"
+                            title={`Remove ${name}?`}
+                            description={`${name} will immediately lose access to this circle and its private media. They can rejoin only with a new invitation link.`}
+                            confirmLabel="Remove member"
+                          />
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
 
-          {isOwner && (
-            <>
-              <section
-                id="circle-invitations"
-                aria-labelledby="invitations-heading"
-                className="border-line/80 rounded-lg border bg-[#fffefa]/80 p-5"
-              >
-                <div className="mb-4">
-                  <p className="text-olive text-[11px] font-semibold tracking-[0.07em] uppercase">
-                    Bring someone in
-                  </p>
-                  <h2
-                    id="invitations-heading"
-                    className="text-ink mt-1 text-base font-semibold"
-                  >
-                    Invite members
-                  </h2>
-                  <p className="text-soft-ink mt-1 text-xs leading-5">
-                    Generate a private link with a limited lifetime.
-                  </p>
-                </div>
-                {invitationsError ? (
-                  <p className="text-destructive text-sm" role="alert">
-                    {invitationsError}
-                  </p>
-                ) : (
-                  <InvitationManager
-                    circleId={circleId}
-                    invitations={invitations}
-                  />
-                )}
-              </section>
+            {isOwner && (
+              <>
+                <section
+                  id="circle-invitations"
+                  aria-labelledby="invitations-heading"
+                  className="border-line/80 rounded-lg border bg-[#fffefa]/80 p-5"
+                >
+                  <div className="mb-4">
+                    <p className="text-olive text-[11px] font-semibold tracking-[0.07em] uppercase">
+                      Bring someone in
+                    </p>
+                    <h2
+                      id="invitations-heading"
+                      className="text-ink mt-1 text-base font-semibold"
+                    >
+                      Invite members
+                    </h2>
+                    <p className="text-soft-ink mt-1 text-xs leading-5">
+                      Generate a private link with a limited lifetime.
+                    </p>
+                  </div>
+                  {invitationsError ? (
+                    <p className="text-destructive text-sm" role="alert">
+                      {invitationsError}
+                    </p>
+                  ) : (
+                    <InvitationManager
+                      circleId={circleId}
+                      invitations={invitations}
+                    />
+                  )}
+                </section>
 
-              <section
-                aria-labelledby="circle-settings-heading"
-                className="border-line/80 rounded-lg border bg-[#fffefa]/80 p-5"
-              >
-                <div className="mb-4 flex items-center gap-2">
-                  <Settings2 aria-hidden="true" className="text-olive size-4" />
-                  <h2
-                    id="circle-settings-heading"
-                    className="text-ink text-base font-semibold"
-                  >
-                    Circle settings
-                  </h2>
-                </div>
-                <CircleAvatarEditor
-                  circleId={circleId}
-                  circleName={circle.name}
-                  initialAvatar={circleAvatar}
-                  initialCustomImageUrl={circleCustomAvatarUrl}
-                  avatarMigrationReady={circleAvatarMigrationReady}
-                />
-                <div className="border-line my-6 border-t pt-5">
-                  <CircleForm
-                    circleId={circleId}
-                    initialName={circle.name}
-                    initialDescription={circle.description}
-                  />
-                </div>
-                <div className="border-line mt-6 border-t pt-5">
-                  <p className="text-soft-ink mb-3 text-xs leading-5">
-                    Deleting a circle permanently removes its memberships,
-                    invitations, and stored media.
-                  </p>
-                  <ConfirmActionButton
-                    action={deleteCircleAction}
-                    hiddenFields={{ circleId }}
-                    triggerLabel="Delete circle"
-                    triggerVariant="destructive"
-                    triggerSize="default"
-                    title={`Delete "${circle.name}"?`}
-                    description="This permanently removes the circle, all memberships, invitations, and uploaded photos and videos. This action cannot be undone."
-                    confirmLabel="Delete permanently"
-                  />
-                </div>
-              </section>
-            </>
-          )}
+                <section
+                  aria-labelledby="circle-settings-heading"
+                  className="border-line/80 rounded-lg border bg-[#fffefa]/80 p-5 lg:col-span-2"
+                >
+                  <div className="mb-4 flex items-center gap-2">
+                    <Settings2
+                      aria-hidden="true"
+                      className="text-olive size-4"
+                    />
+                    <h2
+                      id="circle-settings-heading"
+                      className="text-ink text-base font-semibold"
+                    >
+                      Circle settings
+                    </h2>
+                  </div>
+                  <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+                    <CircleAvatarEditor
+                      circleId={circleId}
+                      circleName={circle.name}
+                      initialAvatar={circleAvatar}
+                      initialCustomImageUrl={circleCustomAvatarUrl}
+                      avatarMigrationReady={circleAvatarMigrationReady}
+                    />
+                    <div className="border-line border-t pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+                      <CircleForm
+                        circleId={circleId}
+                        initialName={circle.name}
+                        initialDescription={circle.description}
+                      />
+                    </div>
+                  </div>
+                  <div className="border-destructive/20 bg-destructive/[0.04] mt-6 rounded-lg border p-4">
+                    <p className="text-destructive text-xs font-semibold tracking-[0.05em] uppercase">
+                      Danger zone
+                    </p>
+                    <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-soft-ink max-w-xl text-xs leading-5">
+                        Deleting a circle permanently removes its memberships,
+                        invitations, and stored media.
+                      </p>
+                      <ConfirmActionButton
+                        action={deleteCircleAction}
+                        hiddenFields={{ circleId }}
+                        triggerLabel="Delete circle"
+                        triggerVariant="destructive"
+                        triggerSize="default"
+                        triggerClassName="h-11 w-full rounded-full px-5 sm:h-10 sm:w-auto shrink-0"
+                        title={`Delete "${circle.name}"?`}
+                        description="This permanently removes the circle, all memberships, invitations, and uploaded photos and videos. This action cannot be undone."
+                        confirmLabel="Delete permanently"
+                      />
+                    </div>
+                  </div>
+                </section>
+              </>
+            )}
           </div>
         </div>
       </section>

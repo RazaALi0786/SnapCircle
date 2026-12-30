@@ -12,7 +12,7 @@ type AppHeaderProps = {
 
 export function AppHeader({ displayName, email, avatar }: AppHeaderProps) {
   return (
-    <header className="border-line/80 bg-canvas/90 sticky top-0 z-30 -mx-4 flex h-16 items-center justify-between border-b px-4 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+    <header className="border-line/80 bg-canvas/90 sticky top-0 z-30 -mx-4 flex h-14 items-center justify-between border-b px-4 backdrop-blur-md sm:-mx-6 sm:h-16 sm:px-6 lg:-mx-10 lg:px-10">
       <Link
         href="/dashboard"
         className="group flex items-center gap-2.5 transition-opacity hover:opacity-85"

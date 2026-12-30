@@ -1,0 +1,232 @@
+/* Scoped animations and tactile paper utilities for SnapCircle landing & auth.
+ * Keeps src/app/globals.css completely untouched during parallel development. */
+
+.linenBand {
+  background-color: #f0ede4;
+  background-image: radial-gradient(
+    rgba(37, 39, 34, 0.045) 0.75px,
+    transparent 0.75px
+  );
+  background-size: 20px 20px;
+}
+
+.orbitStage {
+  --orbit-r-primary: 100px;
+  --orbit-r-secondary: 118px;
+  perspective: 1200px;
+  perspective-origin: 50% 50%;
+}
+
+@media (min-width: 640px) {
+  .orbitStage {
+    --orbit-r-primary: 128px;
+    --orbit-r-secondary: 158px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .orbitStage {
+    --orbit-r-primary: 152px;
+    --orbit-r-secondary: 192px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .orbitStage {
+    --orbit-r-primary: 168px;
+    --orbit-r-secondary: 212px;
+  }
+}
+
+.orbitPlane {
+  transform-style: preserve-3d;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes orbitSpinCw {
+  from {
+    transform: rotateX(68deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(68deg) rotateZ(360deg);
+  }
+}
+
+@keyframes orbitSpinCcw {
+  from {
+    transform: rotateX(72deg) rotateY(-12deg) rotateZ(360deg);
+  }
+  to {
+    transform: rotateX(72deg) rotateY(-12deg) rotateZ(0deg);
+  }
+}
+
+@keyframes orbitArmCw {
+  from {
+    transform: rotate(var(--orbit-start, 0deg))
+      translateX(var(--orbit-r, var(--orbit-r-primary)))
+      rotate(calc(-1 * var(--orbit-start, 0deg)));
+  }
+  to {
+    transform: rotate(calc(var(--orbit-start, 0deg) + 360deg))
+      translateX(var(--orbit-r, var(--orbit-r-primary)))
+      rotate(calc(-1 * (var(--orbit-start, 0deg) + 360deg)));
+  }
+}
+
+@keyframes orbitArmCcw {
+  from {
+    transform: rotate(var(--orbit-start, 0deg))
+      translateX(var(--orbit-r, var(--orbit-r-secondary)))
+      rotate(calc(-1 * var(--orbit-start, 0deg)));
+  }
+  to {
+    transform: rotate(calc(var(--orbit-start, 0deg) - 360deg))
+      translateX(var(--orbit-r, var(--orbit-r-secondary)))
+      rotate(calc(-1 * (var(--orbit-start, 0deg) - 360deg)));
+  }
+}
+
+@keyframes printArrive {
+  from {
+    opacity: 0.45;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.orbitRing {
+  transform: rotateX(68deg) rotateZ(0deg);
+  animation: orbitSpinCw 64s linear infinite;
+}
+
+.orbitRingReverse {
+  transform: rotateX(72deg) rotateY(-12deg) rotateZ(0deg);
+  animation: orbitSpinCcw 84s linear infinite;
+}
+
+.orbitPlanetCw {
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transform: rotate(var(--orbit-start, 0deg))
+    translateX(var(--orbit-r, var(--orbit-r-primary)))
+    rotate(calc(-1 * var(--orbit-start, 0deg)));
+  animation: orbitArmCw var(--orbit-duration, 56s) linear infinite;
+}
+
+.orbitPlanetCcw {
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transform: rotate(var(--orbit-start, 0deg))
+    translateX(var(--orbit-r, var(--orbit-r-secondary)))
+    rotate(calc(-1 * var(--orbit-start, 0deg)));
+  animation: orbitArmCcw var(--orbit-duration, 70s) linear infinite;
+}
+
+.orbitStage[data-paused="true"] .orbitRing,
+.orbitStage[data-paused="true"] .orbitRingReverse,
+.orbitStage[data-paused="true"] .orbitPlanetCw,
+.orbitStage[data-paused="true"] .orbitPlanetCcw,
+.orbitStage:hover .orbitRing,
+.orbitStage:hover .orbitRingReverse,
+.orbitStage:hover .orbitPlanetCw,
+.orbitStage:hover .orbitPlanetCcw,
+.orbitStage:focus-within .orbitRing,
+.orbitStage:focus-within .orbitRingReverse,
+.orbitStage:focus-within .orbitPlanetCw,
+.orbitStage:focus-within .orbitPlanetCcw {
+  animation-play-state: paused;
+}
+
+.plateButton {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.plateButton:hover .plateCard,
+.plateButton:focus-visible .plateCard,
+.plateButton[data-selected="true"] .plateCard {
+  transform: rotate(0deg) translateY(-4px) scale(1.06);
+  box-shadow: 0 22px 42px -18px rgba(37, 39, 34, 0.36);
+  border-color: #b86646;
+}
+
+.plateCard {
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease;
+}
+
+.arrive {
+  animation: printArrive 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.scrollFrame {
+  transform-origin: center top;
+  will-change: transform;
+  transition: transform 0.14s linear;
+}
+
+.storyArtifact {
+  animation: printArrive 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Miniature calm orbital cluster for authentication split panel */
+.authOrbit {
+  --auth-orbit-r: 96px;
+}
+
+@media (min-width: 1024px) {
+  .authOrbit {
+    --auth-orbit-r: 120px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .authOrbit {
+    --auth-orbit-r: 136px;
+  }
+}
+
+@keyframes gentleBob {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(var(--bob-rotate, 0deg));
+  }
+  50% {
+    transform: translateY(-6px) rotate(var(--bob-rotate, 0deg));
+  }
+}
+
+.authPrintFloat {
+  animation: gentleBob var(--bob-duration, 9s) ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbitRing,
+  .orbitRingReverse,
+  .orbitPlanetCw,
+  .orbitPlanetCcw,
+  .arrive,
+  .storyArtifact,
+  .authPrintFloat {
+    animation: none !important;
+  }
+
+  .orbitPlane,
+  .scrollFrame {
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+
+  .plateCard,
+  .plateButton {
+    transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+  }
+}

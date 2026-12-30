@@ -2,9 +2,8 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Circle } from "lucide-react";
-
-const AUTH_HERO_IMAGE =
-  "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1400&q=85";
+import { SHOWCASE_PHOTOS } from "@/features/landing/showcase-data";
+import styles from "@/features/landing/landing.module.css";
 
 type AuthShellProps = {
   backHref: string;
@@ -12,34 +11,22 @@ type AuthShellProps = {
   children: ReactNode;
 };
 
+const AUTH_PRINT_TOP = SHOWCASE_PHOTOS[0];
+const AUTH_PRINT_LEFT = SHOWCASE_PHOTOS[1];
+const AUTH_PRINT_RIGHT = SHOWCASE_PHOTOS[2];
+
 export function AuthShell({ backHref, backLabel, children }: AuthShellProps) {
   return (
-    <main className="mx-auto grid min-h-screen w-full max-w-[1440px] items-stretch px-4 py-4 sm:px-7 md:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] md:gap-8 md:py-6 lg:gap-12 lg:px-10">
-      {/* Desktop archival photo plate */}
+    <main className="mx-auto grid min-h-screen w-full max-w-[1440px] items-stretch px-4 py-2.5 sm:px-7 md:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] md:gap-8 md:py-3 lg:gap-12 lg:px-10 lg:py-4">
+      {/* Desktop cohesive orbital memory plate */}
       <aside className="hidden md:flex md:flex-col">
-        <figure className="border-line/90 relative flex h-[calc(100vh-3rem)] min-h-[560px] flex-col overflow-hidden rounded-[6px] border bg-[#fffefa] p-3.5 shadow-[0_24px_56px_-36px_rgba(37,39,34,0.32)] lg:p-4">
-          <div className="relative min-h-0 flex-1 overflow-hidden rounded-[3px] bg-[#dcd9ce]">
-            <Image
-              src={AUTH_HERO_IMAGE}
-              alt="Winding road through sunlit red-rock desert canyon hills"
-              fill
-              unoptimized
-              priority
-              sizes="(min-width: 1440px) 680px, 50vw"
-              className="object-cover"
-            />
-          </div>
-
-          <figcaption className="flex flex-wrap items-end justify-between gap-4 px-1.5 pt-4 pb-1">
-            <div className="max-w-sm">
-              <p className="font-display text-ink text-[30px] leading-[1.02] tracking-[-0.015em] italic lg:text-[34px]">
-                Every view belongs in the story.
-              </p>
-            </div>
+        <figure className="border-line/90 relative flex flex-1 flex-col justify-between overflow-hidden rounded-[8px] border bg-[#f3f0e7] p-5 shadow-[0_24px_56px_-36px_rgba(37,39,34,0.28)] lg:p-6">
+          {/* Top hairline brand link */}
+          <div className="relative z-10 flex items-center justify-between">
             <Link
               href="/"
               aria-label="SnapCircle home"
-              className="group focus-visible:ring-olive/40 inline-flex shrink-0 items-center gap-2 rounded-full py-1 pr-1 outline-none focus-visible:ring-2"
+              className="group focus-visible:ring-olive/40 inline-flex items-center gap-2 rounded-full py-1 pr-2 outline-none focus-visible:ring-2"
             >
               <span className="bg-ink text-canvas grid size-7 place-items-center rounded-full transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 motion-reduce:transition-none">
                 <Circle
@@ -52,13 +39,104 @@ export function AuthShell({ backHref, backLabel, children }: AuthShellProps) {
                 snapcircle
               </span>
             </Link>
+            <span className="border-line/80 text-soft-ink rounded-full border bg-[#fffefa]/80 px-2.5 py-0.5 text-[10.5px] font-medium">
+              Private circles
+            </span>
+          </div>
+
+          {/* Warm layered orbital photograph cluster */}
+          <div
+            aria-hidden="true"
+            className={`${styles.authOrbit} relative mx-auto my-2 flex h-[320px] w-full max-w-[440px] items-center justify-center lg:h-[360px] xl:h-[430px]`}
+          >
+            {/* Subtle warm glow */}
+            <div className="pointer-events-none absolute top-1/2 left-1/2 size-[280px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f3e6de]/80 blur-3xl lg:size-[340px]" />
+
+            {/* Concentric calm rings */}
+            <span className="pointer-events-none absolute top-1/2 left-1/2 size-[270px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#e4cfc2] lg:size-[320px] xl:size-[350px]" />
+            <span className="pointer-events-none absolute top-1/2 left-1/2 size-[200px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-[#c9ccb9] lg:size-[238px] xl:size-[262px]" />
+
+            {/* Left portrait print */}
+            <div
+              style={
+                {
+                  "--bob-rotate": "-6deg",
+                  "--bob-duration": "9.5s",
+                } as React.CSSProperties
+              }
+              className={`${styles.authPrintFloat} border-line/95 absolute top-[22%] left-[4%] z-10 w-[142px] overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_18px_36px_-18px_rgba(37,39,34,0.28)] lg:w-[162px] xl:w-[178px]`}
+            >
+              <div className="relative aspect-[3/4] overflow-hidden rounded-[3px] bg-[#e2dfd5]">
+                <Image
+                  src={AUTH_PRINT_LEFT.src}
+                  alt=""
+                  fill
+                  sizes="180px"
+                  className="object-cover"
+                />
+              </div>
+            </div>
+
+            {/* Right landscape print */}
+            <div
+              style={
+                {
+                  "--bob-rotate": "5deg",
+                  "--bob-duration": "11s",
+                  animationDelay: "-3s",
+                } as React.CSSProperties
+              }
+              className={`${styles.authPrintFloat} border-line/95 absolute right-[2%] bottom-[16%] z-20 w-[166px] overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_18px_36px_-18px_rgba(37,39,34,0.3)] lg:w-[188px] xl:w-[208px]`}
+            >
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[3px] bg-[#e2dfd5]">
+                <Image
+                  src={AUTH_PRINT_RIGHT.src}
+                  alt=""
+                  fill
+                  sizes="210px"
+                  className="object-cover"
+                />
+              </div>
+            </div>
+
+            {/* Focal hero print */}
+            <div
+              style={
+                {
+                  "--bob-rotate": "-1deg",
+                  "--bob-duration": "10.5s",
+                  animationDelay: "-1.5s",
+                } as React.CSSProperties
+              }
+              className={`${styles.authPrintFloat} border-line/95 absolute top-[8%] right-[12%] z-30 w-[178px] overflow-hidden rounded-[6px] border bg-[#fffefa] p-1.5 shadow-[0_24px_48px_-20px_rgba(37,39,34,0.34)] lg:w-[204px] xl:w-[224px]`}
+            >
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[3px] bg-[#e2dfd5]">
+                <Image
+                  src={AUTH_PRINT_TOP.src}
+                  alt=""
+                  fill
+                  priority
+                  sizes="230px"
+                  className="object-cover"
+                />
+              </div>
+            </div>
+          </div>
+
+          <figcaption className="relative z-10 flex flex-wrap items-end justify-between gap-4 border-t border-[#e2ded3] pt-4">
+            <p className="font-display text-ink max-w-xs text-[28px] leading-[1.03] tracking-[-0.015em] italic lg:text-[32px]">
+              Every view belongs in the story.
+            </p>
+            <span className="text-soft-ink text-[11px]">
+              Original photos, kept together
+            </span>
           </figcaption>
         </figure>
       </aside>
 
-      {/* Form column */}
-      <section className="flex min-h-[calc(100vh-2rem)] flex-col px-1 sm:px-4 md:min-h-0 md:px-6 lg:px-10">
-        <header className="flex h-16 shrink-0 items-center justify-between gap-4">
+      {/* Form column — tuned for compact 1280x720 and 1440x900 fit while preserving natural scroll */}
+      <section className="flex min-h-[calc(100vh-1.5rem)] flex-col px-1 sm:px-4 md:min-h-0 md:px-6 lg:px-10">
+        <header className="flex h-12 shrink-0 items-center justify-between gap-4 md:h-14">
           <Link
             href="/"
             aria-label="SnapCircle home"
@@ -78,7 +156,7 @@ export function AuthShell({ backHref, backLabel, children }: AuthShellProps) {
 
           <Link
             href={backHref}
-            className="group text-soft-ink hover:text-ink focus-visible:ring-olive/40 ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-full px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2"
+            className="group text-soft-ink hover:text-ink focus-visible:ring-olive/40 ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2"
           >
             <ArrowLeft
               aria-hidden="true"
@@ -88,11 +166,11 @@ export function AuthShell({ backHref, backLabel, children }: AuthShellProps) {
           </Link>
         </header>
 
-        <div className="sc-fade-up mx-auto flex w-full max-w-[404px] flex-1 flex-col justify-center py-4 sm:py-6">
+        <div className="sc-fade-up mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-2 sm:py-3">
           {children}
         </div>
 
-        <footer className="border-line/70 text-soft-ink flex min-h-12 shrink-0 items-center justify-between gap-4 border-t pt-3 pb-1 text-[11px]">
+        <footer className="border-line/70 text-soft-ink flex min-h-10 shrink-0 items-center justify-between gap-4 border-t pt-2.5 pb-1 text-[11px]">
           <span className="inline-flex items-center gap-2">
             <span
               aria-hidden="true"

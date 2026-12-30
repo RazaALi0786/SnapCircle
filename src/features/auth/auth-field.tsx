@@ -40,7 +40,7 @@ export function AuthField({
   const resolvedType = isPassword ? (showPassword ? "text" : "password") : type;
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1">
       <div className="flex items-center justify-between gap-3">
         <label htmlFor={id} className="text-ink block text-[13px] font-medium">
           {label}
@@ -56,7 +56,7 @@ export function AuthField({
           aria-describedby={describedBy}
           onChange={onValueChange}
           className={cn(
-            "border-line text-ink placeholder:text-soft-ink/70 caret-ink focus-visible:border-olive focus-visible:ring-olive/18 aria-invalid:border-destructive aria-invalid:ring-destructive/15 h-11 w-full rounded-lg border bg-[#fffefa] px-3.5 text-sm shadow-[0_1px_2px_rgba(37,39,34,0.03)] transition-[border-color,box-shadow,background-color] duration-200 outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-60",
+            "border-line text-ink placeholder:text-soft-ink/70 caret-ink focus-visible:border-olive focus-visible:ring-olive/18 aria-invalid:border-destructive aria-invalid:ring-destructive/15 h-10 w-full rounded-lg border bg-[#fffefa] px-3.5 text-sm shadow-[0_1px_2px_rgba(37,39,34,0.03)] transition-[border-color,box-shadow,background-color] duration-200 outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-60 sm:h-[42px]",
             isPassword && "pr-11",
             className,
           )}

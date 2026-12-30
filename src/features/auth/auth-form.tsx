@@ -125,18 +125,18 @@ export function AuthForm({
 
   return (
     <AuthShell backHref="/" backLabel="Home">
-      <div className="space-y-2.5">
-        <h1 className="font-display text-ink text-[42px] leading-[0.98] tracking-[-0.02em] text-balance sm:text-[48px]">
+      <div className="space-y-1">
+        <h1 className="font-display text-ink text-[36px] leading-[0.98] tracking-[-0.02em] text-balance sm:text-[42px]">
           {isSignup ? "Make room for memories." : "Good to have you back."}
         </h1>
-        <p className="text-soft-ink max-w-[38ch] text-sm leading-6">
+        <p className="text-soft-ink max-w-[38ch] text-[13px] leading-5">
           {isSignup
             ? "Create your private account and keep the moments you share close."
             : "Step back into the circles and moments you share."}
         </p>
       </div>
 
-      <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
+      <form className="mt-4 space-y-2.5" onSubmit={handleSubmit} noValidate>
         {isSignup && (
           <AuthField
             id="username"
@@ -212,7 +212,7 @@ export function AuthForm({
         </div>
       </form>
 
-      <p className="border-line/70 text-soft-ink mt-5 border-t pt-4 text-center text-sm">
+      <p className="border-line/70 text-soft-ink mt-4 border-t pt-3 text-center text-sm">
         {isSignup ? "Already have an account?" : "New to SnapCircle?"}{" "}
         <Link
           href={isSignup ? "/login" : "/signup"}

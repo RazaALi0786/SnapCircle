@@ -286,69 +286,87 @@ export default async function CircleDetailPage({
           All circles
         </Link>
 
-        <header className="sc-fade-up border-line/80 mt-3 flex flex-col gap-4 border-b pb-5 sm:mt-3.5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-5">
-          <div className="flex max-w-3xl min-w-0 items-start gap-3.5 sm:items-center sm:gap-5">
-            <CircleAvatar
-              name={circle.name}
-              avatarType={circleAvatar.avatarType}
-              avatarPresetId={circleAvatar.avatarPresetId}
-              customImageUrl={circleCustomAvatarUrl}
-              tone={isOwner ? "owned" : "joined"}
-              size="xl"
-              decorative
-              className="mt-0.5 sm:mt-0 sm:size-20"
-            />
-            <div className="min-w-0">
-              <p className="text-olive text-[11px] font-semibold tracking-[0.07em] uppercase">
-                Private circle
-              </p>
-              <h1 className="font-display text-ink mt-1 text-[34px] leading-[1.06] tracking-[-0.018em] break-words min-[390px]:text-[38px] sm:mt-1.5 sm:text-[48px] sm:leading-[1.04] lg:text-[54px]">
-                {circle.name}
-              </h1>
-              {circle.description && (
-                <p className="text-soft-ink mt-2 max-w-xl text-sm leading-6 sm:mt-2.5">
-                  {circle.description}
+        <header className="sc-fade-up border-line/90 relative mt-3 overflow-hidden rounded-2xl border bg-[#fffefa] p-5 shadow-[0_20px_48px_-34px_rgba(37,39,34,0.2)] sm:mt-4 sm:p-7">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-24 size-64 rounded-full bg-[#f3e6de] opacity-55 blur-3xl sm:size-80"
+          />
+          <div className="relative flex flex-col gap-5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6">
+            <div className="flex max-w-3xl min-w-0 items-start gap-4 sm:items-center sm:gap-5">
+              <CircleAvatar
+                name={circle.name}
+                avatarType={circleAvatar.avatarType}
+                avatarPresetId={circleAvatar.avatarPresetId}
+                customImageUrl={circleCustomAvatarUrl}
+                tone={isOwner ? "owned" : "joined"}
+                size="xl"
+                decorative
+                className="mt-0.5 shrink-0 ring-1 ring-black/[0.06] sm:mt-0 sm:size-20"
+              />
+              <div className="min-w-0">
+                <p className="text-soft-ink inline-flex items-center gap-2 text-xs font-medium">
+                  <span
+                    aria-hidden="true"
+                    className={`size-1.5 rounded-full ${
+                      isOwner ? "bg-[#b86646]" : "bg-olive"
+                    }`}
+                  />
+                  <span>
+                    {isOwner ? "Private circle · Owner" : "Private circle"}
+                  </span>
                 </p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-            <dl className="text-soft-ink flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs">
-              <div className="inline-flex items-center gap-1.5">
-                <Users aria-hidden="true" className="size-3.5" />
-                <dt className="sr-only">Members</dt>
-                <dd>
-                  {memberCount} {memberCount === 1 ? "member" : "members"}
-                </dd>
+                <h1 className="font-display text-ink mt-1.5 text-[34px] leading-[1.06] tracking-[-0.018em] text-balance break-words min-[390px]:text-[38px] sm:text-[48px] sm:leading-[1.04] lg:text-[54px]">
+                  {circle.name}
+                </h1>
+                {circle.description && (
+                  <p className="text-soft-ink mt-2 max-w-[54ch] text-sm leading-6 sm:mt-2.5">
+                    {circle.description}
+                  </p>
+                )}
               </div>
-              {typeof totalCompletedCount === "number" && (
+            </div>
+
+            <div className="flex flex-col gap-3 sm:items-end">
+              <dl className="text-soft-ink flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs tabular-nums">
                 <div className="inline-flex items-center gap-1.5">
-                  <Images aria-hidden="true" className="size-3.5" />
-                  <dt className="sr-only">Media count</dt>
+                  <Users aria-hidden="true" className="size-3.5 opacity-80" />
+                  <dt className="sr-only">Members</dt>
                   <dd>
-                    {totalCompletedCount}{" "}
-                    {totalCompletedCount === 1 ? "memory" : "memories"}
+                    {memberCount} {memberCount === 1 ? "member" : "members"}
                   </dd>
                 </div>
+                {typeof totalCompletedCount === "number" && (
+                  <div className="inline-flex items-center gap-1.5">
+                    <Images
+                      aria-hidden="true"
+                      className="size-3.5 opacity-80"
+                    />
+                    <dt className="sr-only">Media count</dt>
+                    <dd>
+                      {totalCompletedCount}{" "}
+                      {totalCompletedCount === 1 ? "memory" : "memories"}
+                    </dd>
+                  </div>
+                )}
+                <div>
+                  <dt className="sr-only">Host</dt>
+                  <dd>By {ownerProfile?.username ?? "circle owner"}</dd>
+                </div>
+                <div>
+                  <dt className="sr-only">Created date</dt>
+                  <dd>{formatDate(circle.created_at)}</dd>
+                </div>
+              </dl>
+              {isOwner && (
+                <a
+                  href="#circle-invitations"
+                  className="bg-ink inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-xs font-medium text-white shadow-[0_8px_18px_-12px_rgba(37,39,34,0.45)] transition hover:bg-[#3a3e36] active:scale-[0.98] sm:h-9 sm:w-auto"
+                >
+                  <Users aria-hidden="true" className="size-3.5" /> Invite
+                  members
+                </a>
               )}
-              <div>
-                <dt className="sr-only">Host</dt>
-                <dd>By {ownerProfile?.username ?? "circle owner"}</dd>
-              </div>
-              <div>
-                <dt className="sr-only">Created date</dt>
-                <dd>{formatDate(circle.created_at)}</dd>
-              </div>
-            </dl>
-            {isOwner && (
-              <a
-                href="#circle-invitations"
-                className="bg-ink inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-medium text-white transition hover:bg-[#3a3e36] active:scale-[0.98] sm:h-9 sm:w-auto"
-              >
-                <Users aria-hidden="true" className="size-3.5" /> Invite members
-              </a>
-            )}
+            </div>
           </div>
         </header>
 
@@ -398,10 +416,11 @@ export default async function CircleDetailPage({
         />
 
         <div className="py-8 md:py-10">
-          <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="text-soft-ink text-[11px] font-semibold tracking-[0.07em] uppercase">
+          <div className="mb-5 flex items-center gap-3">
+            <h2 className="text-soft-ink shrink-0 text-[11px] font-semibold tracking-[0.06em] uppercase">
               {isOwner ? "Circle details & settings" : "Circle members"}
             </h2>
+            <span aria-hidden="true" className="bg-line/90 h-px flex-1" />
           </div>
           <div
             className={`grid items-start gap-5 ${
@@ -410,16 +429,18 @@ export default async function CircleDetailPage({
           >
             <section
               aria-labelledby="members-heading"
-              className="border-line/80 rounded-lg border bg-[#fffefa]/80 p-5"
+              className="border-line/90 rounded-2xl border bg-[#fffefa] p-5 shadow-[0_14px_34px_-28px_rgba(37,39,34,0.2)] sm:p-6"
             >
               <div className="mb-3 flex items-baseline justify-between">
                 <h2
                   id="members-heading"
-                  className="text-ink text-base font-semibold"
+                  className="font-display text-ink text-[22px] leading-tight"
                 >
                   People in this circle
                 </h2>
-                <span className="text-soft-ink text-xs">{memberCount}</span>
+                <span className="text-soft-ink text-xs font-medium tabular-nums">
+                  {memberCount}
+                </span>
               </div>
               <ul className="divide-line/80 divide-y">
                 {members.map((member) => {
@@ -460,7 +481,13 @@ export default async function CircleDetailPage({
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="bg-muted text-ink rounded-full px-2.5 py-0.5 text-[11px] capitalize">
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize ${
+                            member.role === "owner"
+                              ? "border-[#e4cfc2] bg-[#f3e6de]/75 text-[#964e32]"
+                              : "border-line text-olive bg-[#f4f3ec]"
+                          }`}
+                        >
                           {member.role}
                         </span>
                         {isOwner && member.user_id !== circle.owner_id && (
@@ -491,20 +518,18 @@ export default async function CircleDetailPage({
                 <section
                   id="circle-invitations"
                   aria-labelledby="invitations-heading"
-                  className="border-line/80 rounded-lg border bg-[#fffefa]/80 p-5"
+                  className="border-line/90 rounded-2xl border bg-[#fffefa] p-5 shadow-[0_14px_34px_-28px_rgba(37,39,34,0.2)] sm:p-6"
                 >
                   <div className="mb-4">
-                    <p className="text-olive text-[11px] font-semibold tracking-[0.07em] uppercase">
-                      Bring someone in
-                    </p>
                     <h2
                       id="invitations-heading"
-                      className="text-ink mt-1 text-base font-semibold"
+                      className="font-display text-ink text-[22px] leading-tight"
                     >
                       Invite members
                     </h2>
                     <p className="text-soft-ink mt-1 text-xs leading-5">
-                      Generate a private link with a limited lifetime.
+                      Generate a private expiring link to bring someone into
+                      this circle.
                     </p>
                   </div>
                   {invitationsError ? (
@@ -521,16 +546,16 @@ export default async function CircleDetailPage({
 
                 <section
                   aria-labelledby="circle-settings-heading"
-                  className="border-line/80 rounded-lg border bg-[#fffefa]/80 p-5 lg:col-span-2"
+                  className="border-line/90 rounded-2xl border bg-[#fffefa] p-5 shadow-[0_14px_34px_-28px_rgba(37,39,34,0.2)] sm:p-6 lg:col-span-2"
                 >
-                  <div className="mb-4 flex items-center gap-2">
+                  <div className="mb-5 flex items-center gap-2">
                     <Settings2
                       aria-hidden="true"
                       className="text-olive size-4"
                     />
                     <h2
                       id="circle-settings-heading"
-                      className="text-ink text-base font-semibold"
+                      className="font-display text-ink text-[22px] leading-tight"
                     >
                       Circle settings
                     </h2>

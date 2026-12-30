@@ -40,10 +40,10 @@ export function UploadDrawer({
 
   return (
     <div
-      className={`overflow-hidden rounded-lg border transition-colors duration-200 ${
+      className={`overflow-hidden rounded-xl border transition-all duration-200 ${
         open
-          ? "border-line bg-[#fffefa]/90 shadow-[0_10px_28px_-20px_rgba(37,39,34,0.22)]"
-          : "border-line/80 bg-[#f1f0e8]/70 hover:border-[#cfcdc3] hover:bg-[#ecebe2]/80"
+          ? "border-line bg-[#fffefa]/95 shadow-[0_14px_34px_-22px_rgba(37,39,34,0.24)]"
+          : "border-line/85 bg-[#f4f2ea]/85 hover:border-[#cfcdc3] hover:bg-[#efede4]"
       }`}
     >
       <button

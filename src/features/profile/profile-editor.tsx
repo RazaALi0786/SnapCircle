@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { Check, LoaderCircle, Trash2, Upload, X } from "lucide-react";
+import { AutoDismissNotice } from "@/components/shared/auto-dismiss-notice";
 import { ConfirmActionButton } from "@/components/shared/confirm-action-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -685,12 +686,11 @@ export function ProfileEditor({
       )}
 
       {successMessage && (
-        <p
-          role="status"
-          className="border-olive/25 text-ink rounded-lg border bg-[#eff0e7]/80 px-3.5 py-2.5 text-xs leading-5"
-        >
-          {successMessage}
-        </p>
+        <AutoDismissNotice
+          message={successMessage}
+          tone="success"
+          onDismiss={() => setSuccessMessage(null)}
+        />
       )}
 
       {cleanupWarningMessage && (

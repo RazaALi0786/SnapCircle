@@ -210,14 +210,15 @@ export function CirclesSection({
 
     return (
       <section aria-labelledby={headingId}>
-        <div className="mb-3.5 flex items-baseline justify-between">
+        <div className="mb-4 flex items-center gap-3">
           <h2
             id={headingId}
-            className="text-soft-ink text-[11px] font-semibold tracking-[0.07em] uppercase"
+            className="text-soft-ink shrink-0 text-[11px] font-semibold tracking-[0.06em] uppercase"
           >
             {title}
           </h2>
-          <span className="text-soft-ink text-xs tabular-nums">
+          <span aria-hidden="true" className="bg-line/90 h-px flex-1" />
+          <span className="text-soft-ink shrink-0 text-xs font-medium tabular-nums">
             {groupCircles.length}
           </span>
         </div>
@@ -293,11 +294,12 @@ export function CirclesSection({
 
       {/* Mobile native-app collection layout: featured circle + 2-column grid */}
       <div className="space-y-5 md:hidden">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-soft-ink text-[11px] font-semibold tracking-[0.07em] uppercase">
+        <div className="flex items-center gap-3">
+          <h2 className="text-soft-ink shrink-0 text-[11px] font-semibold tracking-[0.06em] uppercase">
             Your circles
           </h2>
-          <span className="text-soft-ink text-xs tabular-nums">
+          <span aria-hidden="true" className="bg-line/90 h-px flex-1" />
+          <span className="text-soft-ink shrink-0 text-xs font-medium tabular-nums">
             {circles.length}
           </span>
         </div>
@@ -344,11 +346,12 @@ export function CirclesSection({
 
         {remainingCircles.length >= 2 && (
           <section aria-label="More circles">
-            <div className="mb-3 flex items-baseline justify-between">
-              <h3 className="text-soft-ink text-[11px] font-semibold tracking-[0.07em] uppercase">
+            <div className="mb-3.5 flex items-center gap-3">
+              <h3 className="text-soft-ink shrink-0 text-[11px] font-semibold tracking-[0.06em] uppercase">
                 More circles
               </h3>
-              <span className="text-soft-ink text-xs tabular-nums">
+              <span aria-hidden="true" className="bg-line/90 h-px flex-1" />
+              <span className="text-soft-ink shrink-0 text-xs font-medium tabular-nums">
                 {remainingCircles.length}
               </span>
             </div>

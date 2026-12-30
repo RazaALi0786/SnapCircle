@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Check, Copy, Link2, RotateCw } from "lucide-react";
+import { AutoDismissNotice } from "@/components/shared/auto-dismiss-notice";
 import { ConfirmActionButton } from "@/components/shared/confirm-action-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,7 +46,6 @@ export function InvitationManager({
     if (!state.invitationUrl) return;
     await navigator.clipboard.writeText(state.invitationUrl);
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
   }
 
   return (
@@ -123,9 +123,15 @@ export function InvitationManager({
               )}
             </Button>
           </div>
-          <p className="sr-only" role="status" aria-live="polite">
-            {copied ? "Invitation link copied to clipboard." : ""}
-          </p>
+          {copied && (
+            <AutoDismissNotice
+              message="Invitation link copied to clipboard."
+              tone="info"
+              durationMs={3600}
+              onDismiss={() => setCopied(false)}
+              className="mt-3"
+            />
+          )}
         </div>
       )}
 

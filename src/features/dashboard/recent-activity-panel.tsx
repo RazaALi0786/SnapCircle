@@ -239,9 +239,9 @@ export function RecentActivityPanel({
 
       <ol
         aria-label="Recent circle activity"
-        className="divide-line/70 relative divide-y lg:grid lg:grid-cols-2 lg:gap-x-6 lg:divide-y-0 xl:block xl:divide-y"
+        className="relative space-y-0.5 lg:grid lg:grid-cols-2 lg:space-y-0 lg:gap-x-6 xl:block xl:space-y-0.5"
       >
-        {items.map((item) => {
+        {items.map((item, idx) => {
           const visual = getEventVisual(item);
           const Icon = visual.icon;
           const relativeLabel = formatRelativeTime(
@@ -249,19 +249,26 @@ export function RecentActivityPanel({
             referenceTimeMs,
           );
           const absoluteLabel = formatAbsoluteDateTime(item.timestamp);
+          const isLast = idx === items.length - 1;
 
           return (
             <li
               key={item.id}
-              className="border-line/70 lg:border-b xl:border-b-0"
+              className="border-line/70 relative lg:border-b xl:border-b-0"
             >
+              {!isLast && (
+                <span
+                  aria-hidden="true"
+                  className="bg-line/85 pointer-events-none absolute top-9 bottom-[-4px] left-[13px] w-px lg:hidden xl:block"
+                />
+              )}
               <Link
                 href={`/circles/${item.circleId}`}
-                className="group focus-visible:ring-ring/50 -mx-2 flex min-h-12 items-start gap-3 rounded-lg px-2 py-3 transition-colors outline-none hover:bg-[#fffefa]/85 focus-visible:ring-2 active:bg-[#fffefa]"
+                className="group focus-visible:ring-ring/50 relative -mx-2 flex min-h-12 items-start gap-3 rounded-xl px-2 py-2.5 transition-colors outline-none hover:bg-[#fffefa]/90 focus-visible:ring-2 active:bg-[#fffefa]"
               >
                 <span
                   aria-hidden="true"
-                  className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border ${visual.toneClass}`}
+                  className={`relative z-10 mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border shadow-[0_2px_6px_-3px_rgba(37,39,34,0.16)] ${visual.toneClass}`}
                 >
                   <Icon className="size-3.5" strokeWidth={1.9} />
                 </span>
@@ -272,7 +279,7 @@ export function RecentActivityPanel({
                   </p>
 
                   {item.type === "media_uploaded" && item.mediaFilename && (
-                    <p className="text-soft-ink/90 mt-0.5 truncate text-[11px] leading-4">
+                    <p className="text-soft-ink/85 mt-0.5 truncate text-[11px] leading-4">
                       {item.mediaFilename}
                     </p>
                   )}

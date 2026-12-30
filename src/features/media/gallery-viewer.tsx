@@ -25,6 +25,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { AutoDismissNotice } from "@/components/shared/auto-dismiss-notice";
 import { Button } from "@/components/ui/button";
 import {
   deleteMediaAction,
@@ -1169,20 +1170,12 @@ export function GalleryViewer({
       )}
 
       {statusMessage && (
-        <div
-          role="status"
-          className="border-olive/25 bg-olive/8 text-ink mb-4 flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs"
-        >
-          <span>{statusMessage}</span>
-          <button
-            type="button"
-            onClick={() => setStatusMessage(null)}
-            aria-label="Dismiss notification"
-            className="text-soft-ink hover:text-ink grid size-6 shrink-0 place-items-center rounded-full transition-colors"
-          >
-            <X aria-hidden="true" className="size-3.5" />
-          </button>
-        </div>
+        <AutoDismissNotice
+          message={statusMessage}
+          tone="success"
+          onDismiss={() => setStatusMessage(null)}
+          className="mb-4"
+        />
       )}
 
       <div

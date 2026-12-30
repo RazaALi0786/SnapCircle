@@ -164,6 +164,15 @@
   }
 }
 
+@keyframes sc-notice-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
 @keyframes sc-shimmer {
   0% {
     background-position: 200% 0;

@@ -290,29 +290,34 @@ export function OrbitalHero({
   return (
     <section
       aria-label="Dashboard overview"
-      className="sc-backdrop-in border-line/90 relative rounded-xl border bg-[#fffefa] px-4 py-5 sm:px-7 sm:py-7 lg:px-8 lg:py-8"
+      className="sc-backdrop-in border-line/90 relative rounded-2xl border bg-[#fffefa] px-5 py-6 shadow-[0_20px_48px_-34px_rgba(37,39,34,0.22)] sm:px-7 sm:py-7 lg:px-9 lg:py-9"
     >
       {/* Subtle warm ambient tint (clipped internally so mobile fixed popovers are never trapped) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
       >
-        <div className="absolute -top-24 -right-24 size-64 rounded-full bg-[var(--dashboard-terracotta-soft)] opacity-55 blur-3xl sm:size-80 sm:opacity-60" />
+        <div className="absolute -top-24 -right-24 size-64 rounded-full bg-[var(--dashboard-terracotta-soft)] opacity-60 blur-3xl sm:size-88" />
+        <div className="absolute -bottom-28 left-1/4 size-56 rounded-full bg-[#eaece3] opacity-45 blur-3xl" />
       </div>
 
-      <div className="relative grid min-w-0 items-center gap-5 md:grid-cols-[minmax(0,1fr)_270px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_310px] xl:grid-cols-[minmax(0,1.08fr)_minmax(340px,420px)]">
+      <div className="relative grid min-w-0 items-center gap-5 md:grid-cols-[minmax(0,1fr)_270px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_316px] xl:grid-cols-[minmax(0,1.08fr)_minmax(340px,420px)]">
         {/* Editorial copy & real metrics */}
         <div className="min-w-0">
-          <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.07em] text-[var(--dashboard-terracotta-ink)] uppercase">
-            <LockKeyhole aria-hidden="true" className="size-3" />
-            Private archive
+          <p className="text-soft-ink inline-flex items-center gap-2 text-xs font-medium">
+            <span
+              aria-hidden="true"
+              className="size-1.5 rounded-full bg-[var(--dashboard-terracotta)]"
+            />
+            <LockKeyhole aria-hidden="true" className="size-3 opacity-80" />
+            <span>Private archive</span>
           </p>
 
-          <h1 className="font-display text-ink mt-2 text-[30px] leading-[1.08] tracking-[-0.015em] break-words min-[400px]:text-[34px] sm:text-[42px] sm:leading-[1.06] xl:text-[48px]">
+          <h1 className="font-display text-ink mt-2.5 text-[30px] leading-[1.08] tracking-[-0.018em] text-balance break-words min-[400px]:text-[34px] sm:text-[42px] sm:leading-[1.06] xl:text-[48px]">
             Welcome back, {displayName}.
           </h1>
 
-          <p className="text-soft-ink mt-2.5 max-w-md text-[13px] leading-5.5 sm:mt-3 sm:text-sm sm:leading-6">
+          <p className="text-soft-ink mt-2.5 max-w-[44ch] text-[13.5px] leading-6 sm:mt-3 sm:text-[14.5px] sm:leading-6">
             {hasCirclesError
               ? "Your private circles could not be reached right now. Try refreshing in a moment."
               : circleCount === 0
@@ -321,27 +326,21 @@ export function OrbitalHero({
           </p>
 
           {!hasCirclesError && (
-            <dl className="border-line/80 mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-4">
-              <div className="flex items-baseline gap-2">
-                <dt className="text-soft-ink inline-flex items-center gap-1.5 text-xs">
-                  <Users aria-hidden="true" className="size-3.5" />
-                  {circleCount === 1 ? "Circle" : "Circles"}
-                </dt>
-                <dd className="text-ink text-sm font-semibold tabular-nums">
+            <dl className="border-line/80 mt-5 flex flex-wrap items-center gap-x-7 gap-y-2.5 border-t pt-4">
+              <div className="flex items-baseline gap-2.5">
+                <dd className="font-display text-ink text-[26px] leading-none tabular-nums">
                   {circleCount}
                 </dd>
+                <dt className="text-soft-ink inline-flex items-center gap-1.5 text-xs font-medium">
+                  <Users aria-hidden="true" className="size-3.5 opacity-80" />
+                  {circleCount === 1 ? "circle" : "circles"}
+                </dt>
               </div>
 
               {showMemoryCount && (
-                <div className="flex items-baseline gap-2">
-                  <dt className="text-soft-ink inline-flex items-center gap-1.5 text-xs">
-                    <Images aria-hidden="true" className="size-3.5" />
-                    {knownMemoryCount === 1 && !memoryCountIsPartial
-                      ? "Memory"
-                      : "Memories"}
-                  </dt>
+                <div className="flex items-baseline gap-2.5">
                   <dd
-                    className="text-ink text-sm font-semibold tabular-nums"
+                    className="font-display text-ink text-[26px] leading-none tabular-nums"
                     title={
                       memoryCountIsPartial
                         ? "Includes only circles whose counts loaded"
@@ -351,6 +350,15 @@ export function OrbitalHero({
                     {knownMemoryCount}
                     {memoryCountIsPartial ? "+" : ""}
                   </dd>
+                  <dt className="text-soft-ink inline-flex items-center gap-1.5 text-xs font-medium">
+                    <Images
+                      aria-hidden="true"
+                      className="size-3.5 opacity-80"
+                    />
+                    {knownMemoryCount === 1 && !memoryCountIsPartial
+                      ? "memory"
+                      : "memories"}
+                  </dt>
                 </div>
               )}
             </dl>
@@ -362,13 +370,13 @@ export function OrbitalHero({
             </p>
           )}
 
-          <div className="mt-5 flex flex-wrap items-center gap-2 sm:mt-6 sm:gap-2.5">
+          <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:mt-6">
             <Link
               href="/circles/new"
               className={buttonVariants({
                 size: "lg",
                 className:
-                  "bg-ink h-10 rounded-full px-4 text-white hover:bg-[#3a3e36] active:scale-[0.98] sm:px-5",
+                  "bg-ink h-11 rounded-full px-5 text-white shadow-[0_10px_24px_-14px_rgba(37,39,34,0.45)] hover:bg-[#3a3e36] active:scale-[0.98] sm:h-10",
               })}
             >
               <Plus aria-hidden="true" />

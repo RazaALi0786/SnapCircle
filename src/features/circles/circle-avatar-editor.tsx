@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { Check, LoaderCircle, Trash2, Upload, X } from "lucide-react";
+import { AutoDismissNotice } from "@/components/shared/auto-dismiss-notice";
 import { ConfirmActionButton } from "@/components/shared/confirm-action-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,11 +44,7 @@ type UploadCircleAvatarResponse = {
 };
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
-const ALLOWED_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
+const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ALLOWED_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
 
 function validateClientCircleAvatarSelection(file: File): string | null {
@@ -396,7 +393,7 @@ export function CircleAvatarEditor({
       {!avatarMigrationReady && (
         <p
           role="status"
-          className="border-line bg-[#f3efe8]/80 text-soft-ink rounded-lg border px-3 py-2 text-xs leading-5"
+          className="border-line text-soft-ink rounded-lg border bg-[#f3efe8]/80 px-3 py-2 text-xs leading-5"
         >
           Circle pictures aren’t enabled in the database yet.
         </p>
@@ -443,7 +440,7 @@ export function CircleAvatarEditor({
       </div>
 
       {hasPendingUpload && pendingFile && (
-        <p className="border-line/80 bg-[#f3e6de]/55 text-ink rounded-lg border px-3 py-2 text-xs">
+        <p className="border-line/80 text-ink rounded-lg border bg-[#f3e6de]/55 px-3 py-2 text-xs">
           Selected: <span className="font-medium">{pendingFile.name}</span>{" "}
           <span className="text-soft-ink">
             ({Math.max(1, Math.round(pendingFile.size / 1024))} KB · unsaved)
@@ -497,7 +494,7 @@ export function CircleAvatarEditor({
                   size="md"
                   decorative
                 />
-                <span className="text-ink w-full truncate text-[10px] font-medium leading-tight">
+                <span className="text-ink w-full truncate text-[10px] leading-tight font-medium">
                   {preset.label.split(" ")[0]}
                 </span>
               </button>
@@ -516,18 +513,17 @@ export function CircleAvatarEditor({
       )}
 
       {successMessage && (
-        <p
-          role="status"
-          className="border-olive/25 bg-[#eff0e7]/80 text-ink rounded-lg border px-3 py-2 text-xs leading-5"
-        >
-          {successMessage}
-        </p>
+        <AutoDismissNotice
+          message={successMessage}
+          tone="success"
+          onDismiss={() => setSuccessMessage(null)}
+        />
       )}
 
       {cleanupWarningMessage && (
         <p
           role="status"
-          className="border-line bg-[#f3efe8]/85 text-soft-ink rounded-lg border px-3 py-2 text-xs leading-5"
+          className="border-line text-soft-ink rounded-lg border bg-[#f3efe8]/85 px-3 py-2 text-xs leading-5"
         >
           {cleanupWarningMessage}
         </p>
@@ -539,7 +535,7 @@ export function CircleAvatarEditor({
           size="sm"
           disabled={isBusy || !isDirty || !avatarMigrationReady}
           onClick={handleSave}
-          className="bg-ink hover:bg-[#3a3e36] h-9 rounded-full px-4 text-xs text-white"
+          className="bg-ink h-9 rounded-full px-4 text-xs text-white hover:bg-[#3a3e36]"
         >
           {(isSavingPreset || isUploading) && (
             <LoaderCircle
